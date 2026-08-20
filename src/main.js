@@ -46,7 +46,7 @@ function startGame(dx, dy) {
   seed = (Math.random() * 1e9) | 0;
   game = new Game(seed, dx, dy, protocol); renderer.buildWorld(game.world); renderer.decals = []; renderer.floaters = []; particles.n = 0;
   renderer.camX = dx - renderer.vw / 2; renderer.camY = dy - renderer.vh / 2; hud.notices = []; hud.mapOpen = false;
-  state = 'play'; stateT = 0; audio.playMusic('music_battle', 2); audio.play('deploy');
+  state = 'play'; stateT = 0; audio.playMusic('music_battle', 2); audio.play('deploy'); audio.loop('amb_wind', 0.0); audio.loop('hover_loop', 0.0);
   hud.notice('DEPLOYED — LAST BOLT STANDING WINS', '#7af3ff', 4); game.tutorial = [[6, 'Your squad follows you. Grab loot: weapons, shields, repair kits.'], [14, 'Press 1–4 to give orders. Q or right-click to ping.'], [24, 'Allies revive you when you fall — and you can revive them with E.'], [36, 'Stay inside the ring. It will shrink until only one squad is left.']];
   matches++; localStorage.setItem('lbs_matches', matches);
 }
@@ -73,14 +73,15 @@ function processEvents() {
       case 'pickup': { const k = e.kind; audio.play(k === 'weapon' ? 'pickup_weapon' : k === 'shield' ? 'pickup_shield' : k === 'health' ? 'pickup_health' : 'pickup', { x: e.x, y: e.y, vol: e.bot.isPlayer ? 0.8 : 0.4 }); spawnFx('pickup', e.x, e.y, 0, 1); if (e.bot.isPlayer) { if (k === 'weapon') hud.notice(WEAPONS[e.wpn].name.toUpperCase(), WEAPONS[e.wpn].color, 1.5); renderer.floater(e.x, e.y - 20, k === 'shield' ? '+50 SHIELD' : k === 'health' ? '+50 HP' : k === 'boost' ? 'SPEED UP' : WEAPONS[e.wpn].name, k === 'shield' ? '#2ee6ff' : k === 'health' ? '#7dff3a' : '#ffd21e', 13); } break; }
       case 'dash': spawnFx('dash', e.x, e.y, Math.atan2(e.bot.vy, e.bot.vx) + Math.PI, 1); audio.play('dash', { vol: 0.6 }); break;
       case 'revivestart': audio.play('revive_start', { x: e.bot.x, y: e.bot.y, vol: 0.6 }); break;
-      case 'revived': spawnFx('revive', e.x, e.y, 0, 1); audio.play('revived', { x: e.x, y: e.y, vol: 0.8 }); if (e.bot.isPlayer) hud.notice('BACK ONLINE', '#7dff3a', 2); break;
+      case 'revived': spawnFx('revive', e.x, e.y, 0, 1); audio.play('revived', { x: e.x, y: e.y, vol: 0.8 }); if (e.bot.isPlayer) { hud.notice('BACK ONLINE', '#7dff3a', 2); hud.flash = { c: '120,255,120', t: 0.4 }; } break;
       case 'chat': audio.play('chat', { vol: 0.35, throttle: 0.2 }); break;
+      case 'contact': hud.contacts.push({ x: e.x, y: e.y, t: 3, bot: e.target }); if (hud.contacts.length > 4) hud.contacts.shift(); break;
       case 'command': hud.commandFlash = 1; audio.play('command', { vol: 0.6 }); break;
       case 'ping': audio.play('ping', { vol: 0.6 }); spawnFx('ping', e.x, e.y, 0, 1); break;
       case 'zonewarn': hud.notice('RING CLOSING IN 10 SECONDS', '#ffd21e', 2.5); audio.play('zone_warn', { vol: 0.7 }); break;
       case 'zoneclose': hud.notice('THE RING IS CLOSING', '#ff7a7a', 2.5); audio.play('zone_close', { vol: 0.7 }); break;
       case 'playerhit': audio.play(e.zone ? 'zone_tick' : 'player_hit', { vol: 0.5, throttle: 0.08 }); break;
-      case 'playerdown': hud.notice('YOU ARE DOWN — SQUAD, HELP!', '#ff5a5a', 3); audio.duck(0.2, 0.5); break;
+      case 'playerdown': hud.notice('YOU ARE DOWN — SQUAD, HELP!', '#ff5a5a', 3); audio.duck(0.2, 0.5); hud.flash = { c: '255,40,40', t: 0.5 }; break;
       case 'supply': hud.notice('SUPPLY DROP INBOUND', '#ff8c1a', 3); audio.play('supply', { vol: 0.7 }); break;
       case 'supplyland': spawnFx('explosion', e.x, e.y, 0, 0.8); audio.play('explode', { x: e.x, y: e.y, vol: 0.7 }); break;
       case 'squadsleft': hud.notice(e.n === 2 ? 'FINAL SHOWDOWN — 2 SQUADS LEFT' : `${e.n} SQUADS REMAIN`, e.n <= 3 ? '#ff8c1a' : '#bff7ff', 3); audio.play('zone_warn', { vol: 0.35 }); break;
@@ -95,6 +96,7 @@ function processEvents() {
   if (game.player.alive && !game.player.downed) audio.duck(0.45, 1);
 }
 function endGame(won) {
+  audio.setLoopGain('hover_loop', 0, 0.5); audio.setLoopGain('amb_wind', 0.15, 1);
   state = 'end'; stateT = 0; endStats = { won, placement: game.placement, kills: game.kills, time: game.time, squad: game.allies.map(a => a.alive), me: game.player.alive };
   if (!bestPlace || game.placement < bestPlace) { bestPlace = game.placement; localStorage.setItem('lbs_best', bestPlace); }
   if (won) { wins++; localStorage.setItem('lbs_wins', wins); }
@@ -114,6 +116,7 @@ function playInput(dt) {
   return inp;
 }
 function ambientFx(dt) {
+  { const p = game.player; const moving = p.alive && !p.downed && Math.hypot(p.vx, p.vy) > 20; audio.setLoopGain('hover_loop', moving ? 0.22 + (p.dash > 0 ? 0.25 : 0) : 0.05, 0.2); audio.setLoopGain('amb_wind', state === 'play' ? 0.35 : 0, 0.5); }
   { const p = game.player; if (p.alive && !p.downed && p.hp < p.maxHp * 0.3) { game.lowHpT = (game.lowHpT || 0) - dt; if (game.lowHpT <= 0) { game.lowHpT = 1.1; audio.play('lowhp', { vol: 0.5 }); } } } // downed smoke, zone sparks near player, dash trail
   for (const b of game.bots) { if (!b.alive) continue; if (b.downed && Math.random() < dt * 6) spawnFx('smoke', b.x, b.y, 0, 1); if (b.dash > 0 && b.isPlayer) spawnFx('dashtrail', b.x, b.y, 0, 1); if (b.healTarget && Math.random() < dt * 10) spawnFx('healbit', b.healTarget.x + (Math.random() - 0.5) * 20, b.healTarget.y + (Math.random() - 0.5) * 20, 0, 1); if (b.hp < b.maxHp * 0.3 && !b.downed && Math.random() < dt * 4) spawnFx('smoke', b.x, b.y, 0, 0.6); }
   const z = game.zone; const p = game.player; const dz = dist(p.x, p.y, z.cx, z.cy); if (Math.abs(dz - z.r) < 700) { for (let i = 0; i < 3; i++) { const a = Math.atan2(p.y - z.cy, p.x - z.cx) + (Math.random() - 0.5) * 1.2; const ex = z.cx + Math.cos(a) * z.r, ey = z.cy + Math.sin(a) * z.r; if (Math.random() < 0.5) spawnFx('zone', ex, ey, a, 1); } }
@@ -178,7 +181,7 @@ function drawEnd(dt, t) {
   for (let i = 0; i < 3; i++) { const x = cx - 160 + i * 160, y = y0 + 150; g.drawImage(IMG.portraits, (i + 1) * PORTRAIT, 0, PORTRAIT, PORTRAIT, x - 28, y - 28, 56, 56); if (!s.squad[i]) { g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(x - 28, y - 28, 56, 56); txt(g, '✕', x, y + 12, 30, '#ff5a5a'); } txt(g, names[i], x, y + 46, 11, s.squad[i] ? '#7af3ff' : '#889'); txt(g, s.squad[i] ? 'made it' : 'scrapped', x, y + 60, 10, s.squad[i] ? '#7dff3a' : '#889', 'center', false, true); }
   hoverBtn = null;
   if (button(g, 'again', 'DROP AGAIN  ▶', cx - 230, h * 0.7, 220, 52, ui)) { audio.play('ui_click'); audio.playMusic('music_title', 1); toDrop(); }
-  if (button(g, 'title', 'TITLE', cx + 10, h * 0.7, 220, 52, ui, '#9ab')) { audio.play('ui_click'); audio.playMusic('music_title', 1); state = 'title'; stateT = 0; titleWorldGame = game; }
+  if (button(g, 'title', 'TITLE', cx + 10, h * 0.7, 220, 52, ui, '#9ab')) { audio.play('ui_click'); audio.playMusic('music_title', 1); state = 'title'; stateT = 0; titleWorldGame = game; audio.setLoopGain('amb_wind', 0, 0.5); }
   if (hoverBtn !== lastHover && hoverBtn) audio.play('ui_hover', { vol: 0.3 }); lastHover = hoverBtn;
 }
 function drawPause() {
@@ -187,7 +190,7 @@ function drawPause() {
   txt(g, 'PAUSED', w / 2, h * 0.35, 48, '#fff'); txt(g, 'ESC to resume', w / 2, h * 0.35 + 34, 14, '#9ab');
   const lines = ['WASD / arrows — move', 'Mouse — aim, LMB — fire, SPACE — dash', 'E (hold) — revive a downed teammate', '1 FOLLOW · 2 HOLD · 3 PUSH · 4 REGROUP', 'Q / right-click — ping: enemy = focus fire, item = fetch, ground = move', 'TAB — tactical map (click to send the squad)', 'N — mute'];
   lines.forEach((l, i) => txt(g, l, w / 2, h * 0.35 + 80 + i * 24, 14, '#dfe8f0', 'center', false, true));
-  hoverBtn = null; if (button(g, 'resume', 'RESUME', w / 2 - 210, h * 0.75, 200, 48, ui)) state = 'play'; if (button(g, 'quit', 'QUIT TO TITLE', w / 2 + 10, h * 0.75, 200, 48, ui, '#ff7a7a')) { state = 'title'; stateT = 0; titleWorldGame = game; audio.playMusic('music_title', 1); }
+  hoverBtn = null; if (button(g, 'resume', 'RESUME', w / 2 - 210, h * 0.75, 200, 48, ui)) state = 'play'; if (button(g, 'quit', 'QUIT TO TITLE', w / 2 + 10, h * 0.75, 200, 48, ui, '#ff7a7a')) { state = 'title'; stateT = 0; titleWorldGame = game; audio.playMusic('music_title', 1); audio.setLoopGain('hover_loop', 0, 0.3); audio.setLoopGain('amb_wind', 0, 0.5); }
   if (input.hit('escape')) state = 'play';
 }
 function drawLoading() {

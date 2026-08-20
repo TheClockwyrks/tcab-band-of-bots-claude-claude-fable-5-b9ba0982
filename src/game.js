@@ -229,7 +229,8 @@ export class Game {
     if (b.think <= 0) { b.think = 0.12 + this.r() * 0.06; this.decide(b); }
     // continuous: aim + fire
     if (b.target && (!b.target.alive || (b.target.downed && !b.target.isPlayer && this.r() < 0.02))) b.target = null;
-    const sp = b.speed * b.speedMul;
+    let sp = b.speed * b.speedMul;
+    if (b.squad.id === 0 && this.player.alive && !b.target && dist(b.x, b.y, this.player.x, this.player.y) > 260) sp *= 1.18;
     if (b.wantMove) {
       let dx = b.moveX - b.x, dy = b.moveY - b.y; const d = Math.hypot(dx, dy);
       if (d > 4) {
@@ -277,7 +278,7 @@ export class Game {
       if (d < bd && this.world.los(b.x, b.y, o.x, o.y)) { bd = d; target = o; }
     });
     if (target) {
-      if (b.target !== target) { if (!b.target || this.time - b.seenEnemyT > 1.0) b.targetSince = this.time; if (isAlly && this.time - sq.knownT > 6) this.say(b, 'contact', { dir: this.compass(target.x - this.player.x, target.y - this.player.y) }); }
+      if (b.target !== target) { if (!b.target || this.time - b.seenEnemyT > 1.0) b.targetSince = this.time; if (isAlly && this.time - sq.knownT > 6) { this.say(b, 'contact', { dir: this.compass(target.x - this.player.x, target.y - this.player.y) }); this.event({ t: 'contact', x: target.x, y: target.y, target }); } }
       b.target = target; b.canSee = true; sq.knownX = target.x; sq.knownY = target.y; sq.knownT = this.time; b.seenEnemyT = this.time;
     } else if (b.target && this.time - b.seenEnemyT > 2.5) b.target = null;
     else if (b.target) { const t = b.target; if (!t.alive || dist(b.x, b.y, t.x, t.y) > seeRange * 1.3) b.target = null; }

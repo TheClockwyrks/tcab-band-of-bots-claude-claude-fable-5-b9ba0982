@@ -1,5 +1,5 @@
 // Web Audio manager: loads committed WAV/OGG assets, positional SFX relative to the listener, music loop with ducking.
-export const SFX_NAMES = ['shoot_blaster', 'shoot_repeater', 'shoot_scatter', 'shoot_rail', 'shoot_rocket', 'hit', 'hit_shield', 'wallhit', 'explode', 'death', 'downed', 'revive_start', 'revived', 'pickup', 'pickup_weapon', 'pickup_shield', 'pickup_health', 'dash', 'ping', 'command', 'chat', 'zone_warn', 'zone_close', 'zone_tick', 'squadwipe', 'win', 'lose', 'ui_click', 'ui_hover', 'supply', 'knock', 'player_hit', 'heal', 'deploy', 'lowhp', 'shoot_arc'];
+export const SFX_NAMES = ['shoot_blaster', 'shoot_repeater', 'shoot_scatter', 'shoot_rail', 'shoot_rocket', 'hit', 'hit_shield', 'wallhit', 'explode', 'death', 'downed', 'revive_start', 'revived', 'pickup', 'pickup_weapon', 'pickup_shield', 'pickup_health', 'dash', 'ping', 'command', 'chat', 'zone_warn', 'zone_close', 'zone_tick', 'squadwipe', 'win', 'lose', 'ui_click', 'ui_hover', 'supply', 'knock', 'player_hit', 'heal', 'deploy', 'lowhp', 'shoot_arc', 'amb_wind', 'hover_loop'];
 export class AudioMan {
   constructor() { this.ctx = null; this.buffers = {}; this.enabled = true; this.musicGain = null; this.sfxGain = null; this.lastPlay = {}; this.listener = { x: 0, y: 0 }; this.musicSrc = null; this.muted = false; }
   async init() {
@@ -37,5 +37,12 @@ export class AudioMan {
   }
   stopMusic(fade = 1) { if (!this.musicSrc) return; const s = this.musicSrc, g = this.musicTrackGain; const t = this.ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value || 0.0001, t); g.gain.exponentialRampToValueAtTime(0.0001, t + fade); s.stop(t + fade + 0.05); this.musicSrc = null; this.musicName = null; }
   duck(level, time = 0.3) { if (!this.musicGain) return; const t = this.ctx.currentTime; this.musicGain.gain.cancelScheduledValues(t); this.musicGain.gain.setValueAtTime(this.musicGain.gain.value, t); this.musicGain.gain.linearRampToValueAtTime(level, t + time); }
+  loop(name, vol = 0.3) { // start (or fetch) a persistent looping source with its own gain
+    if (!this.ctx) return null; const buf = this.buffers[name]; if (!buf) return null;
+    this.loops = this.loops || {}; if (this.loops[name]) return this.loops[name];
+    const src = this.ctx.createBufferSource(); src.buffer = buf; src.loop = true; const g = this.ctx.createGain(); g.gain.value = vol; src.connect(g); g.connect(this.sfxGain); src.start();
+    return (this.loops[name] = { src, gain: g });
+  }
+  setLoopGain(name, vol, time = 0.15) { const l = this.loops && this.loops[name]; if (!l) return; const t = this.ctx.currentTime; l.gain.gain.cancelScheduledValues(t); l.gain.gain.setValueAtTime(l.gain.gain.value, t); l.gain.gain.linearRampToValueAtTime(vol, t + time); }
   toggleMute() { this.muted = !this.muted; if (this.master) this.master.gain.value = this.muted ? 0 : 1; return this.muted; }
 }

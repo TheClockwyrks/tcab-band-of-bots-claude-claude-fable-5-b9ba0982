@@ -15,7 +15,7 @@ function text(g, s, x, y, size, color, align = 'left', bold = true, stroke = fal
 function bar(g, x, y, w, h, f, col, bg = 'rgba(0,0,0,0.6)') { g.fillStyle = bg; g.fillRect(x, y, w, h); g.fillStyle = col; g.fillRect(x, y, w * clamp(f, 0, 1), h); }
 
 export class Hud {
-  constructor(renderer) { this.r = renderer; this.notices = []; this.commandFlash = 0; this.lowHpPulse = 0; this.hitMarker = 0; this.zoneFlash = 0; this.mapOpen = false; }
+  constructor(renderer) { this.r = renderer; this.notices = []; this.contacts = []; this.flash = null; this.commandFlash = 0; this.lowHpPulse = 0; this.hitMarker = 0; this.zoneFlash = 0; this.mapOpen = false; }
   notice(text, color = '#fff', dur = 3) { this.notices.push({ text, color, t: 0, dur }); if (this.notices.length > 3) this.notices.shift(); }
   draw(game, input, dt, t) {
     const g = this.r.g; const W = this.r.canvas.width, H = this.r.canvas.height; const s = clamp(H / 900, 0.7, 1.4); // ui scale
@@ -28,6 +28,10 @@ export class Hud {
     { const grd = g.createRadialGradient(w / 2, h / 2, h * 0.45, w / 2, h / 2, h * 0.95); grd.addColorStop(0, 'rgba(0,0,0,0)'); grd.addColorStop(1, 'rgba(0,0,0,0.45)'); g.fillStyle = grd; g.fillRect(0, 0, w, h); }
     // zone direction arrow when outside the (next) ring
     { const z = game.zone; const tgt = (!game.inZone(p.x, p.y)) ? z : (z.next && z.state === 'shrink' && dist(p.x, p.y, z.next.cx, z.next.cy) > z.next.r) ? z.next : null; if (tgt && p.alive) { const ang = Math.atan2(tgt.cy - p.y, tgt.cx - p.x); const R = Math.min(w, h) * 0.3; g.save(); g.translate(w / 2 + Math.cos(ang) * R, h / 2 + Math.sin(ang) * R); g.rotate(ang); g.fillStyle = tgt === z ? '#ff5a5a' : '#ffd21e'; g.globalAlpha = 0.7 + 0.3 * Math.sin(t * 8); g.beginPath(); g.moveTo(18, 0); g.lineTo(-10, -12); g.lineTo(-4, 0); g.lineTo(-10, 12); g.closePath(); g.fill(); g.globalAlpha = 1; g.restore(); const dd = (dist(p.x, p.y, tgt.cx, tgt.cy) - tgt.r) | 0; text(g, `${tgt === z ? 'SAFE ZONE' : 'NEXT RING'} ${dd}m`, w / 2 + Math.cos(ang) * (R + 30), h / 2 + Math.sin(ang) * (R + 30) + 4, 11, tgt === z ? '#ff7a7a' : '#ffd21e', 'center', true, true); } }
+    // screen flash
+    if (this.flash && this.flash.t > 0) { this.flash.t -= dt; g.fillStyle = `rgba(${this.flash.c},${Math.max(0, this.flash.t) * 0.6})`; g.fillRect(0, 0, w, h); }
+    // contact arrows (enemies an ally has spotted) at the screen edge
+    for (let i = this.contacts.length - 1; i >= 0; i--) { const c = this.contacts[i]; c.t -= dt; if (c.t <= 0 || !c.bot.alive) { this.contacts.splice(i, 1); continue; } const ex = c.bot.x, ey = c.bot.y; const sx = (ex - this.r.camX) * this.r.zoom / s, sy = (ey - this.r.camY) * this.r.zoom / s; if (sx > 40 && sx < w - 40 && sy > 40 && sy < h - 40) continue; const ang = Math.atan2(ey - p.y, ex - p.x); const R = Math.min(w, h) * 0.38; const ax = clamp(w / 2 + Math.cos(ang) * R, 30, w - 30), ay = clamp(h / 2 + Math.sin(ang) * R, 80, h - 80); g.save(); g.translate(ax, ay); g.rotate(ang); g.globalAlpha = Math.min(1, c.t); g.fillStyle = '#ff5a5a'; g.beginPath(); g.moveTo(14, 0); g.lineTo(-6, -9); g.lineTo(-2, 0); g.lineTo(-6, 9); g.closePath(); g.fill(); g.restore(); g.globalAlpha = Math.min(1, c.t); text(g, 'CONTACT', ax, ay + 22, 9, '#ff7a7a', 'center', true, true); g.globalAlpha = 1; }
     // ---- top center: alive + zone timer ----
     const z = game.zone, ph = ZONE_PHASES[z.phase];
     const aliveBots = game.bots.filter(b => b.alive).length;
