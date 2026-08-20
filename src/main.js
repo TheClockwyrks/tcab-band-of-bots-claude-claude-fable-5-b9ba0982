@@ -67,7 +67,7 @@ function processEvents() {
       case 'wallhit': spawnFx('wallhit', e.x, e.y, e.ang, 1); audio.play('wallhit', { x: e.x, y: e.y, vol: 0.35, throttle: 0.06 }); break;
       case 'shieldhit': audio.play('hit_shield', { x: e.bot.x, y: e.bot.y, vol: 0.5 }); break;
       case 'explode': spawnFx('explosion', e.x, e.y, 0, 1); audio.play('explode', { x: e.x, y: e.y, vol: 0.9 }); renderer.addDecal(2, e.x, e.y, Math.random() * TAU, 1.2); break;
-      case 'death': spawnFx('explosion', e.x, e.y, 0, 1.3); spawnFx('debris', e.x, e.y, 0, 1); audio.play('death', { x: e.x, y: e.y, vol: 0.9 }); renderer.addDecal(0, e.x, e.y, Math.random() * TAU, 1); renderer.addDecal(1, e.x, e.y, 0, 1.3); if (dist(e.x, e.y, p.x, p.y) < 600) game.shake = Math.max(game.shake, 6); break;
+      case 'death': spawnFx('explosion', e.x, e.y, 0, 1.3); spawnFx('debris', e.x, e.y, 0, 1); audio.play('death', { x: e.x, y: e.y, vol: 0.9 }); renderer.addDecal(0, e.x, e.y, e.bot.facing + Math.PI / 2 + (Math.random() - 0.5) * 0.6, 1, e.bot); if (dist(e.x, e.y, p.x, p.y) < 600) game.shake = Math.max(game.shake, 6); break;
       case 'downed': spawnFx('sparks', e.x, e.y, 0, 1); audio.play('downed', { x: e.x, y: e.y, vol: 0.8 }); renderer.addDecal(3, e.x, e.y, Math.random() * TAU, 1); break;
       case 'knock': hud.hitMarker = 0.3; audio.play('knock', { vol: 0.8 }); break;
       case 'kill': { const now = game.time; game.streak = (game.lastKillT && now - game.lastKillT < 5) ? (game.streak || 1) + 1 : 1; game.lastKillT = now; const names = ['', 'SCRAPPED  +1', 'DOUBLE SCRAP!', 'TRIPLE SCRAP!', 'SCRAP STORM!']; hud.notice(names[Math.min(4, game.streak)], game.streak > 1 ? '#ff8c1a' : '#ffd21e', 1.6); break; }

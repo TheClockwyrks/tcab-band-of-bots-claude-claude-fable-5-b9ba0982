@@ -51,7 +51,7 @@ export class Renderer {
     if (this.chunks.size > 20) { const first = this.chunks.keys().next().value; this.chunks.delete(first); }
     return c;
   }
-  addDecal(idx, x, y, rot = 0, s = 1) { this.decals.push({ idx, x, y, rot, s }); if (this.decals.length > 260) this.decals.shift(); }
+  addDecal(idx, x, y, rot = 0, s = 1, bot = null) { this.decals.push({ idx, x, y, rot, s, bot: bot ? { chassis: bot.chassis, pal: bot.pal } : null }); if (this.decals.length > 260) this.decals.shift(); }
   floater(x, y, text, color, size = 13) { this.floaters.push({ x, y, t: 0, text, color, size, vy: -40 - Math.random() * 20, vx: (Math.random() - 0.5) * 30 }); if (this.floaters.length > 60) this.floaters.shift(); }
   // ---------- camera ----------
   updateCamera(game, input, dt) {
@@ -78,7 +78,7 @@ export class Renderer {
     // map edge
     g.strokeStyle = '#ff3b3b'; g.lineWidth = 3; g.strokeRect(4, 4, MAP - 8, MAP - 8);
     // decals
-    for (const d of this.decals) { if (d.x < cx - 60 || d.x > cx + vw + 60 || d.y < cy - 60 || d.y > cy + vh + 60) continue; g.save(); g.translate(d.x, d.y); g.rotate(d.rot); g.scale(d.s, d.s); g.drawImage(IMG.decals, d.idx * 48, 0, 48, 48, -24, -24, 48, 48); g.restore(); }
+    for (const d of this.decals) { if (d.x < cx - 60 || d.x > cx + vw + 60 || d.y < cy - 60 || d.y > cy + vh + 60) continue; g.save(); g.translate(d.x, d.y); g.rotate(d.rot); g.scale(d.s, d.s); if (d.bot) { g.drawImage(IMG.decals, 48, 0, 48, 48, -24, -24, 48, 48); g.globalAlpha = 0.85; g.drawImage(IMG.botsDark, 0, (d.bot.pal * 4 + d.bot.chassis) * BOT_CELL, BOT_CELL, BOT_CELL, -20, -20, BOT_CELL, BOT_CELL); g.globalAlpha = 1; g.drawImage(IMG.decals, 96, 0, 48, 48, -24, -24, 48, 48); } else g.drawImage(IMG.decals, d.idx * 48, 0, 48, 48, -24, -24, 48, 48); g.restore(); }
     // supply drops
     for (const s of game.supplyDrops) { if (s.landed) { g.save(); g.translate(s.x, s.y); g.drawImage(IMG.items, 4 * ITEM, 0, ITEM, ITEM, -18, -30, 36, 36); g.restore(); } else { const h = 1 - s.t / 4; g.save(); g.translate(s.x, s.y); g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.ellipse(0, 4, 14 * (1 - h * 0.5), 6 * (1 - h * 0.5), 0, 0, TAU); g.fill(); g.translate(0, -h * 520); g.drawImage(IMG.items, 4 * ITEM, 0, ITEM, ITEM, -18, -30, 36, 36); g.strokeStyle = '#ffd3a3'; g.lineWidth = 2; g.beginPath(); g.arc(0, -60, 34, Math.PI, TAU); g.moveTo(-34, -60); g.lineTo(-8, -28); g.moveTo(34, -60); g.lineTo(8, -28); g.stroke(); g.restore(); } }
     // loot
