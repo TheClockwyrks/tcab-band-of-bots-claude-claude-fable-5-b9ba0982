@@ -1,9 +1,15 @@
 {
-  "name": "band-of-bots",
+  "name": "scrap-royale",
   "version": "0.1.0",
   "private": true,
   "description": "A Band of Bots game-jam entry that runs entirely in the browser.",
   "devDependencies": {
-    "playwright": "1.61.0"
+    "playwright": "1.61.0",
+    "vite": "^5.4.21"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
   }
 }
