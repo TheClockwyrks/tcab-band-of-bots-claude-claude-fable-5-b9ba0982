@@ -38,7 +38,7 @@ The ping is the heart of squad play and it reads context for you: ping an **enem
 
 ## Tips
 
-- The medic's green repair beam only reaches nearby allies — stay close to WRENCH when you're hurt.
+- Every bot slowly self-repairs up to 60% health when it hasn't been hit for a few seconds; the medic's green repair beam does the rest, but only reaches nearby allies — stay close to WRENCH when you're hurt.
 - Railguns pierce and Rockets splash: don't stand in the open against a squad that carries them.
 - Early on, most squads are busy looting; later, everything that moves is hostile. Use HOLD behind cover near the next ring and let them come to you.
 - Dash breaks line of fire and clears you from rocket splash.

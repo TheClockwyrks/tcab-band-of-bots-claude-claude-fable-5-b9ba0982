@@ -424,6 +424,8 @@ export class Game {
     // downed bleed
     if (b.downed) { b.downTimer -= dt; if (b.downTimer <= 0) this.kill(b, b.lastAttacker || null, true); }
     if (b.shieldRegenT > 0) b.shieldRegenT -= dt;
+    // slow out-of-combat self-repair up to 60% health (nanite patching)
+    if (!b.downed && b.hp < b.maxHp * 0.6 && this.time - (b.lastHitT || -99) > 6) b.hp = Math.min(b.maxHp * 0.6, b.hp + 1.5 * dt);
   }
   // ---------- firing ----------
   tryFire(b, angle) {
