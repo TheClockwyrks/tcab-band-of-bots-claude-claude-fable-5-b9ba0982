@@ -8,7 +8,7 @@ const PROP_DEFS = [
   { name: 'container0', w: 96, h: 48, weight: 3 },
   { name: 'container1', w: 96, h: 48, weight: 3 },
   { name: 'container2', w: 96, h: 48, weight: 3 },
-  { name: 'barrier', w: 32, h: 32, weight: 6, cluster: true },
+  { name: 'barrier', w: 32, h: 32, weight: 4, cluster: true },
   { name: 'barrels', w: 26, h: 26, weight: 3 },
   { name: 'hull', w: 64, h: 36, weight: 2 },
   { name: 'pylon', w: 30, h: 30, weight: 2 },
