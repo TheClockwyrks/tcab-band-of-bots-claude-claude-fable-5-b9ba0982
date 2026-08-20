@@ -1,8 +1,8 @@
 {
-  "name": "scrap-royale",
+  "name": "last-bolt-standing",
   "version": "0.1.0",
   "private": true,
-  "description": "A Band of Bots game-jam entry that runs entirely in the browser.",
+  "description": "Last Bolt Standing — a top-down squad battle royale with 104 robots, built for the Band of Bots game jam. Runs entirely in the browser.",
   "devDependencies": {
     "playwright": "1.61.0",
     "vite": "^5.4.21"
