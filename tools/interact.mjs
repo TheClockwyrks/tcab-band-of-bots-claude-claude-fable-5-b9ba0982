@@ -10,12 +10,12 @@ const errors = []; page.on('pageerror', e => errors.push('PAGEERROR ' + e.messag
 await page.goto('http://localhost:8125/index.html');
 await page.waitForFunction(() => window.__lbs && window.__lbs.state === 'title', null, { timeout: 30000 });
 await page.evaluate(() => window.__lbs.toDrop()); await page.waitForTimeout(200);
-await page.evaluate(() => window.__lbs.startGame(2240, 2240)); await page.waitForTimeout(800);
+await page.evaluate(() => window.__lbs.startGame(2240, 2240)); await page.waitForTimeout(2600);
 const results = {};
 // 1. ping enemy -> focus
 results.focus = await page.evaluate(async () => { const L = window.__lbs, g = L.game, p = g.player; const e = g.bots.find(b => b.squad.id === 1 && b.alive); e.x = p.x + 150; e.y = p.y; await new Promise(r => setTimeout(r, 100)); const R = L.renderer; const sx = (e.x - R.camX) * R.zoom, sy = (e.y - R.camY) * R.zoom; L.input.mouse.x = sx; L.input.mouse.y = sy; L.input.pressed.add('q'); await new Promise(r => setTimeout(r, 100)); return { focus: g.focusTarget === e, marker: g.pingMarker && g.pingMarker.kind }; });
 // 2. ping loot -> fetch
-results.loot = await page.evaluate(async () => { const L = window.__lbs, g = L.game, p = g.player; const l = g.loot.find(l => !l.taken); l.x = p.x - 140; l.y = p.y + 30; await new Promise(r => setTimeout(r, 60)); const R = L.renderer; L.input.mouse.x = (l.x - R.camX) * R.zoom; L.input.mouse.y = (l.y - R.camY) * R.zoom; L.input.pressed.add('q'); await new Promise(r => setTimeout(r, 100)); return { marker: g.pingMarker && g.pingMarker.kind, fetcher: g.allies.some(a => a.lootTarget === l) }; });
+results.loot = await page.evaluate(async () => { const L = window.__lbs, g = L.game, p = g.player; const l = g.loot.find(l => !l.taken); l.x = p.x - 140; l.y = p.y + 30; const R = L.renderer; L.input.mouse.x = (l.x - R.camX) * R.zoom; L.input.mouse.y = (l.y - R.camY) * R.zoom; await new Promise(r => setTimeout(r, 500)); L.input.mouse.x = (l.x - R.camX) * R.zoom; L.input.mouse.y = (l.y - R.camY) * R.zoom; L.input.pressed.add('q'); await new Promise(r => setTimeout(r, 100)); return { marker: g.pingMarker && g.pingMarker.kind, fetcher: g.allies.some(a => a.lootTarget === l) }; });
 // 3. ground ping -> hold/move
 results.move = await page.evaluate(async () => { const L = window.__lbs, g = L.game, p = g.player; const R = L.renderer; L.input.mouse.x = (p.x + 200 - R.camX) * R.zoom; L.input.mouse.y = (p.y + 200 - R.camY) * R.zoom; L.input.pressed.add('q'); await new Promise(r => setTimeout(r, 100)); return { marker: g.pingMarker && g.pingMarker.kind, stance: g.stance, hold: g.allies.map(a => [a.holdX | 0, a.holdY | 0]) }; });
 // 4. stance keys

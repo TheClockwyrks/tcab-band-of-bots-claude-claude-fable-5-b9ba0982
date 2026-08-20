@@ -140,7 +140,7 @@ export class Game {
   update(dt, input) {
     if (this.over) { this.time += dt; this.updateBullets(dt); this.updateZone(dt); return; }
     if (this.dropT > 0) { // landing sequence: nobody acts until their pod hits the ground
-      this.dropT -= dt; this.time += dt;
+      this.dropT -= dt; this.time += dt; this.rebuildHash();
       for (const b of this.bots) { if (!b.landed && this.dropT <= b.dropDelay + 0.4) { b.landed = true; this.event({ t: 'land', x: b.x, y: b.y, bot: b }); } }
       if (this.dropT <= 0) { for (const b of this.bots) b.landed = true; this.event({ t: 'landed' }); }
       this.player.aim = Math.atan2(input.aimY - this.player.y, input.aimX - this.player.x);
@@ -215,7 +215,7 @@ export class Game {
       let enemy = null, ed = 40; this.nearby(x, y, 60, b => { if (b.squad !== this.squads[0] && b.alive) { const d = dist(x, y, b.x, b.y); if (d < ed) { ed = d; enemy = b; } } });
       const alive = this.allies.filter(a => a.alive && !a.downed);
       if (enemy) { this.focusTarget = enemy; this.pingMarker = { x: enemy.x, y: enemy.y, t: this.time, kind: 'attack', bot: enemy }; if (alive.length) this.say(pick(this.r, alive), 'ack_focus'); this.event({ t: 'ping', kind: 'attack', x, y }); return { type: 'focus', bot: enemy }; }
-      let item = null, id = 30; for (const l of this.loot) { if (l.taken) continue; const d = dist(x, y, l.x, l.y); if (d < id) { id = d; item = l; } }
+      let item = null, id = 36; for (const l of this.loot) { if (l.taken) continue; const d = dist(x, y, l.x, l.y); if (d < id) { id = d; item = l; } }
       if (item && alive.length) { let best = null, bd = 1e9; for (const a of alive) { const d = dist(a.x, a.y, item.x, item.y); if (d < bd) { bd = d; best = a; } } best.lootTarget = item; this.pingMarker = { x: item.x, y: item.y, t: this.time, kind: 'loot', item }; this.say(best, 'ack_loot'); this.event({ t: 'ping', kind: 'loot', x, y }); return { type: 'loot', bot: best }; }
       this.pingMarker = { x, y, t: this.time, kind: 'move' }; this.focusTarget = null; this.stance = 'hold'; for (const a of this.allies) { a.holdX = x; a.holdY = y; a.lootTarget = null; }
       if (alive.length) this.say(pick(this.r, alive), 'ack_move'); this.event({ t: 'ping', kind: 'move', x, y });
