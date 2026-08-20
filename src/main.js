@@ -14,6 +14,12 @@ const input = new Input(canvas);
 const particles = new Particles();
 const audio = new AudioMan();
 const hud = new Hud(renderer);
+const PROTOCOLS = [
+  { id: 'aegis', name: 'AEGIS', color: '#2ee6ff', desc: ['Whole squad drops with', '50 shield already charged.'] },
+  { id: 'scavenger', name: 'SCAVENGER', color: '#ffd21e', desc: ['Bigger pickup reach, allies', 'drop with Repeaters/Scatters.'] },
+  { id: 'overclock', name: 'OVERCLOCK', color: '#ff8c1a', desc: ['+10% squad speed and', 'your dash recharges twice as fast.'] },
+];
+let protocol = localStorage.getItem('lbs_protocol') || 'aegis';
 let game = null, state = 'loading', loadProg = 0, stateT = 0, seed = (Math.random() * 1e9) | 0, prevTime = performance.now(), dropPos = null, bestPlace = +(localStorage.getItem('lbs_best') || 0), matches = +(localStorage.getItem('lbs_matches') || 0), titleWorldGame = null, endStats = null, hoverBtn = null, lastHover = null, titleCam = { x: 0, y: 0, a: 0 };
 const FONT = 'Verdana, Geneva, sans-serif';
 const FX = {}; // particle defs filled after load
@@ -38,7 +44,7 @@ async function boot() {
 }
 function startGame(dx, dy) {
   seed = (Math.random() * 1e9) | 0;
-  game = new Game(seed, dx, dy); renderer.buildWorld(game.world); renderer.decals = []; renderer.floaters = []; particles.n = 0;
+  game = new Game(seed, dx, dy, protocol); renderer.buildWorld(game.world); renderer.decals = []; renderer.floaters = []; particles.n = 0;
   renderer.camX = dx - renderer.vw / 2; renderer.camY = dy - renderer.vh / 2; hud.notices = []; hud.mapOpen = false;
   state = 'play'; stateT = 0; audio.playMusic('music_battle', 2); audio.play('deploy');
   hud.notice('DEPLOYED — LAST BOLT STANDING WINS', '#7af3ff', 4); game.tutorial = [[6, 'Your squad follows you. Grab loot: weapons, shields, repair kits.'], [14, 'Press 1–4 to give orders. Q or right-click to ping.'], [24, 'Allies revive you when you fall — and you can revive them with E.'], [36, 'Stay inside the ring. It will shrink until only one squad is left.']];
@@ -103,7 +109,8 @@ function playInput(dt) {
   if (input.hit('escape')) { state = 'pause'; }
   return inp;
 }
-function ambientFx(dt) { // downed smoke, zone sparks near player, dash trail
+function ambientFx(dt) {
+  { const p = game.player; if (p.alive && !p.downed && p.hp < p.maxHp * 0.3) { game.lowHpT = (game.lowHpT || 0) - dt; if (game.lowHpT <= 0) { game.lowHpT = 1.1; audio.play('lowhp', { vol: 0.5 }); } } } // downed smoke, zone sparks near player, dash trail
   for (const b of game.bots) { if (!b.alive) continue; if (b.downed && Math.random() < dt * 6) spawnFx('smoke', b.x, b.y, 0, 1); if (b.dash > 0 && b.isPlayer) spawnFx('dashtrail', b.x, b.y, 0, 1); if (b.healTarget && Math.random() < dt * 10) spawnFx('healbit', b.healTarget.x + (Math.random() - 0.5) * 20, b.healTarget.y + (Math.random() - 0.5) * 20, 0, 1); if (b.hp < b.maxHp * 0.3 && !b.downed && Math.random() < dt * 4) spawnFx('smoke', b.x, b.y, 0, 0.6); }
   const z = game.zone; const p = game.player; const dz = dist(p.x, p.y, z.cx, z.cy); if (Math.abs(dz - z.r) < 700) { for (let i = 0; i < 3; i++) { const a = Math.atan2(p.y - z.cy, p.x - z.cx) + (Math.random() - 0.5) * 1.2; const ex = z.cx + Math.cos(a) * z.r, ey = z.cy + Math.sin(a) * z.r; if (Math.random() < 0.5) spawnFx('zone', ex, ey, a, 1); } }
 }
@@ -138,16 +145,20 @@ function drawDrop(dt, t) {
   renderer.camX = MAP / 2 - renderer.vw / 2; renderer.camY = MAP / 2 - renderer.vh / 2; renderer.drawWorld(game, particles, input, dt, t);
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(6,8,14,0.75)'; g.fillRect(0, 0, W, H);
   const ui = clamp(H / 900, 0.6, 1.5); g.setTransform(ui, 0, 0, ui, 0, 0); const w = W / ui, h = H / ui;
-  const S = Math.min(w * 0.6, h * 0.72), mx = w / 2 - S / 2, my = h * 0.14;
-  txt(g, 'CHOOSE YOUR DROP ZONE', w / 2, my - 28, 28, '#ffd21e');
-  txt(g, 'Click anywhere on the scrapyard. Your squad drops together. Yards (clusters of wrecks) hold the best loot — and the most company.', w / 2, my - 6, 12, '#9ab', 'center', false, true);
+  const S = Math.min(w * 0.52, h * 0.7), mx = w / 2 - S / 2 + 110, my = h * 0.15;
+  txt(g, 'CHOOSE YOUR DROP ZONE', mx + S / 2, my - 28, 28, '#ffd21e');
+  // squad protocol picker
+  const px = mx - 250, pw = 220; txt(g, 'SQUAD PROTOCOL', px + pw / 2, my + 4, 15, '#bff7ff'); txt(g, 'one perk for the whole crew', px + pw / 2, my + 22, 10, '#9ab', 'center', false, true);
+  hoverBtn = null;
+  PROTOCOLS.forEach((pr, i) => { const y = my + 40 + i * 96; const sel = protocol === pr.id; const mxx = input.mouse.x / ui, myy = input.mouse.y / ui; const hov = mxx >= px && mxx <= px + pw && myy >= y && myy <= y + 84; if (hov) hoverBtn = pr.id; g.fillStyle = sel ? 'rgba(46,230,255,0.18)' : hov ? 'rgba(255,255,255,0.08)' : 'rgba(8,10,16,0.7)'; g.fillRect(px, y, pw, 84); g.strokeStyle = sel ? pr.color : 'rgba(120,200,255,0.3)'; g.lineWidth = sel ? 3 : 1; g.strokeRect(px, y, pw, 84); txt(g, pr.name, px + 12, y + 24, 16, pr.color, 'left', true, false); pr.desc.forEach((d, k) => txt(g, d, px + 12, y + 46 + k * 16, 11, '#dfe8f0', 'left', false, false)); if (sel) txt(g, '✓', px + pw - 18, y + 26, 18, pr.color, 'center', true, false); if (hov && input.clicks.some(c => c.button === 0)) { protocol = pr.id; localStorage.setItem('lbs_protocol', protocol); audio.play('ui_click'); } });
+  txt(g, 'Click anywhere on the scrapyard. Your squad drops together. Yards (gold) hold the best loot — and the most company.', mx + S / 2, my - 6, 12, '#9ab', 'center', false, true);
   g.drawImage(renderer.minimapImg, mx, my, S, S);
   // show yards as loot glows
   for (const c of game.world.clusters) { g.fillStyle = 'rgba(255,210,30,0.12)'; g.beginPath(); g.arc(mx + c.x / MAP * S, my + c.y / MAP * S, c.rad / MAP * S + 6, 0, TAU); g.fill(); }
   g.strokeStyle = '#ff5a5a'; g.lineWidth = 2; g.strokeRect(mx, my, S, S);
   const hx = input.mouse.x / ui, hy = input.mouse.y / ui; const inside = hx >= mx && hx <= mx + S && hy >= my && hy <= my + S;
   if (inside) { g.strokeStyle = '#2ee6ff'; g.lineWidth = 2; g.beginPath(); g.arc(hx, hy, 10 + 3 * Math.sin(t * 6), 0, TAU); g.stroke(); g.beginPath(); g.moveTo(hx - 16, hy); g.lineTo(hx + 16, hy); g.moveTo(hx, hy - 16); g.lineTo(hx, hy + 16); g.stroke(); txt(g, 'DROP HERE', hx, hy - 18, 12, '#2ee6ff'); for (const c of input.clicks) if (c.button === 0) { const wx = clamp((c.x / ui - mx) / S * MAP, 80, MAP - 80), wy = clamp((c.y / ui - my) / S * MAP, 80, MAP - 80); const [fx, fy] = game.world.freeSpot(wx, wy, 30, game.r); startGame(fx, fy); return; } }
-  hoverBtn = null; if (button(g, 'random', 'RANDOM DROP', w / 2 - 110, my + S + 16, 220, 44, ui, '#ffd21e')) { const wx = 200 + Math.random() * (MAP - 400), wy = 200 + Math.random() * (MAP - 400); const [fx, fy] = game.world.freeSpot(wx, wy, 30, game.r); startGame(fx, fy); }
+  if (button(g, 'random', 'RANDOM DROP', mx + S / 2 - 110, my + S + 16, 220, 44, ui, '#ffd21e')) { const wx = 200 + Math.random() * (MAP - 400), wy = 200 + Math.random() * (MAP - 400); const [fx, fy] = game.world.freeSpot(wx, wy, 30, game.r); startGame(fx, fy); }
 }
 function drawEnd(dt, t) {
   const g = renderer.g; const W = canvas.width, H = canvas.height;

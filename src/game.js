@@ -25,8 +25,8 @@ const ALLY_LINES = {
 };
 
 export class Game {
-  constructor(seed, dropX, dropY) {
-    this.seed = seed;
+  constructor(seed, dropX, dropY, protocol = 'aegis') {
+    this.seed = seed; this.protocol = protocol;
     this.r = mulberry(seed ^ 0x9e3779b9);
     this.world = new World(seed);
     this.time = 0;
@@ -39,6 +39,7 @@ export class Game {
     this.spawnSquads(dropX, dropY);
     this.spawnLoot();
     this.squadsAlive = SQUADS;
+    this.applyProtocol();
   }
   // ---------- setup ----------
   setupZone() {
@@ -101,6 +102,12 @@ export class Game {
     this.supplyDrops.push(drop);
     this.event({ t: 'supply', x, y });
     this.say(this.allies[1], 'supply');
+  }
+  applyProtocol() {
+    const me = this.squads[0].members;
+    if (this.protocol === 'aegis') for (const m of me) m.shield = 50;
+    if (this.protocol === 'overclock') for (const m of me) { m.speedMul = 1.1; m.overclock = true; }
+    if (this.protocol === 'scavenger') for (const m of me) { m.scavenger = true; m.shield = 10; } if (this.protocol === 'scavenger') { for (const a of this.allies) a.weapon = this.r() < 0.5 ? 1 : 2; }
   }
   // ---------- helpers ----------
   event(e) { this.events.push(e); }
@@ -174,7 +181,7 @@ export class Game {
     if (p.downed) { p.vx = inp.mx * 28; p.vy = inp.my * 28; p.wantMove = false; return; }
     let mx = inp.mx, my = inp.my; const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
     p.dashCd = Math.max(0, p.dashCd - dt);
-    if (inp.dash && p.dashCd <= 0 && ml > 0.1) { p.dash = 0.22; p.dashCd = 2.0; p.dashX = mx; p.dashY = my; this.event({ t: 'dash', x: p.x, y: p.y, bot: p }); }
+    if (inp.dash && p.dashCd <= 0 && ml > 0.1) { p.dash = 0.22; p.dashCd = p.overclock ? 1.1 : 2.0; p.dashX = mx; p.dashY = my; this.event({ t: 'dash', x: p.x, y: p.y, bot: p }); }
     const sp = p.speed * p.speedMul;
     p.vx = mx * sp; p.vy = my * sp;
     if (p.dash > 0) { p.dash -= dt; p.vx += p.dashX * 560; p.vy += p.dashY * 560; }
@@ -488,8 +495,8 @@ export class Game {
     for (let i = L.length - 1; i >= 0; i--) {
       const l = L[i]; if (l.taken) { L[i] = L[L.length - 1]; L.pop(); continue; }
       l.bob += dt * 3;
-      this.nearby(l.x, l.y, 26, b => {
-        if (l.taken || b.downed) return;
+      this.nearby(l.x, l.y, 44, b => {
+        if (l.taken || b.downed) return; if (!b.scavenger && dist(l.x, l.y, b.x, b.y) > 26) return;
         const w = WEAPONS[b.weapon];
         let take = false;
         if (l.kind === 'weapon') { if (b.isPlayer) take = b.weapon !== l.wpn; else take = WEAPONS[l.wpn].tier > w.tier || (b.lootTarget === l); if (take && b.weapon !== l.wpn) { if (b.weapon > 0) L.push({ x: l.x, y: l.y, kind: 'weapon', wpn: b.weapon, taken: false, bob: 0, cool: 1.5 }); b.weapon = l.wpn; b.cooldown = 0.3; if (!b.isPlayer && b.squad.id === 0) this.say(b, 'weapon', { w: WEAPONS[l.wpn].name }); } }

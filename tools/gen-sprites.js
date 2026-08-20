@@ -19,27 +19,31 @@ const PALETTES = [
 const CELL = 40, FRAMES = 4, CHASSIS = 4;
 const bots = new Img(CELL * FRAMES, CELL * CHASSIS * PALETTES.length);
 
-function drawHover(img, ox, oy, f, P) { // captain: hex hover chassis, thrusters
+function drawHover(img, ox, oy, f, P) { // captain: sleek arrowhead hover chassis with twin thrusters
   const cx = ox + 20, cy = oy + 20;
-  // thruster glow (animated)
   const g = [0.6, 1, 0.7, 0.9][f];
-  img.ellipse(cx - 7, cy + 10, 3, 2, alpha(P[3], Math.round(140 * g)));
-  img.ellipse(cx + 7, cy + 10, 3, 2, alpha(P[3], Math.round(140 * g)));
-  // hull hexagon
-  const hull = [[cx, cy - 13], [cx + 9, cy - 7], [cx + 10, cy + 6], [cx + 5, cy + 12], [cx - 5, cy + 12], [cx - 10, cy + 6], [cx - 9, cy - 7]];
-  img.poly(hull, GUN);
-  img.poly([[cx, cy - 13], [cx + 9, cy - 7], [cx + 10, cy + 6], [cx, cy + 4], [cx - 10, cy + 6], [cx - 9, cy - 7]], GUN_L);
-  img.poly([[cx, cy - 11], [cx + 7, cy - 6], [cx, cy - 1], [cx - 7, cy - 6]], GUN_XL);
-  // accent stripes
-  img.line(cx - 8, cy + 1, cx - 3, cy + 9, P[0]); img.line(cx + 8, cy + 1, cx + 3, cy + 9, P[0]);
-  img.line(cx - 9, cy + 1, cx - 4, cy + 9, P[1]); img.line(cx + 9, cy + 1, cx + 4, cy + 9, P[1]);
-  // side fins
-  img.rect(cx - 14, cy - 4, 4, 9, GUN_D); img.rect(cx + 11, cy - 4, 4, 9, GUN_D);
-  img.rect(cx - 13, cy - 3, 2, 7, P[0]); img.rect(cx + 12, cy - 3, 2, 7, P[0]);
-  // core
-  img.circle(cx, cy + 2, 4, DARK); img.circle(cx, cy + 2, 3, P[1]); img.circle(cx, cy + 2, 2, P[0]); img.set(cx - 1, cy + 1, P[2]);
+  // thruster glow
+  img.ellipse(cx - 6, cy + 12, 3, 2, alpha(P[3], Math.round(160 * g))); img.ellipse(cx + 6, cy + 12, 3, 2, alpha(P[3], Math.round(160 * g)));
+  img.ellipse(cx - 6, cy + 14, 2, 1, alpha(P[2], Math.round(120 * g))); img.ellipse(cx + 6, cy + 14, 2, 1, alpha(P[2], Math.round(120 * g)));
+  // wings
+  img.poly([[cx - 4, cy - 2], [cx - 15, cy + 6], [cx - 15, cy + 10], [cx - 5, cy + 8]], GUN_D);
+  img.poly([[cx + 4, cy - 2], [cx + 15, cy + 6], [cx + 15, cy + 10], [cx + 5, cy + 8]], GUN_D);
+  img.poly([[cx - 5, cy - 1], [cx - 14, cy + 6], [cx - 14, cy + 8], [cx - 6, cy + 6]], GUN);
+  img.poly([[cx + 5, cy - 1], [cx + 14, cy + 6], [cx + 14, cy + 8], [cx + 6, cy + 6]], GUN);
+  img.line(cx - 13, cy + 7, cx - 7, cy + 3, P[0]); img.line(cx + 13, cy + 7, cx + 7, cy + 3, P[0]);
+  // hull (arrowhead)
+  img.poly([[cx, cy - 14], [cx + 8, cy - 2], [cx + 8, cy + 11], [cx - 8, cy + 11], [cx - 8, cy - 2]], GUN_D);
+  img.poly([[cx, cy - 12], [cx + 6, cy - 2], [cx + 6, cy + 9], [cx - 6, cy + 9], [cx - 6, cy - 2]], GUN);
+  img.poly([[cx, cy - 12], [cx + 6, cy - 2], [cx, cy + 1], [cx - 6, cy - 2]], GUN_L);
+  img.poly([[cx, cy - 10], [cx + 3, cy - 4], [cx, cy - 2], [cx - 3, cy - 4]], GUN_XL);
+  // accent stripes down the hull
+  img.rect(cx - 6, cy + 2, 2, 7, P[1]); img.rect(cx + 4, cy + 2, 2, 7, P[1]); img.rect(cx - 6, cy + 2, 1, 7, P[0]); img.rect(cx + 5, cy + 2, 1, 7, P[0]);
+  // thruster housings
+  img.rect(cx - 8, cy + 9, 5, 3, DARK); img.rect(cx + 3, cy + 9, 5, 3, DARK);
+  // cockpit core
+  img.circle(cx, cy + 3, 4, DARK); img.circle(cx, cy + 3, 3, P[1]); img.circle(cx, cy + 3, 2, P[0]); img.set(cx - 1, cy + 2, P[2]);
   // nose light
-  img.set(cx, cy - 12, P[2]);
+  img.set(cx, cy - 13, P[2]); img.set(cx, cy - 12, P[3]);
 }
 function drawTread(img, ox, oy, f, P) { // heavy: boxy with treads
   const cx = ox + 20, cy = oy + 20;
