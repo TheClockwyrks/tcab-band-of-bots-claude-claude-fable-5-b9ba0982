@@ -254,7 +254,7 @@ export class Game {
       b.burstT = (b.burstT || 0) - dt;
       if (b.burstT <= 0) { b.bursting = !b.bursting; b.burstT = b.bursting ? rnd(this.r, 0.4, 0.9) * (b.squad.id === 0 ? 1.4 : 1) : rnd(this.r, 0.5, 1.2) * (b.squad.id === 0 ? 0.6 : 1); }
       if (this.time - b.targetSince > 0.35 && dtg < w.range * 1.45 && b.canSee && b.bursting && !(w.splash && dtg < 110)) {
-        let err = (1 - b.accuracy) * 0.3 + 0.12 + dtg / 2200; if (b.squad.id === 0) err *= 0.6;
+        let err = (1 - b.accuracy) * 0.3 + 0.12 + dtg / 2200; if (b.squad.id === 0) err *= 0.6; else if (t.isPlayer) err *= 1.25;
         this.tryFire(b, b.aim + (this.r() - 0.5) * 2 * err);
       }
     } else if (b.wantMove && (Math.abs(b.vx) + Math.abs(b.vy)) > 1) b.aim = Math.atan2(b.vy, b.vx);
@@ -292,7 +292,7 @@ export class Game {
       let closer = 0; for (const m of sq.members) if (m !== b && m.alive && !m.downed && dist(m.x, m.y, downedMate.x, downedMate.y) < dmd - 1) closer++;
       const closest = downedMate.isPlayer ? (closer < 2 || !threatNear) : closer === 0;
       if (closest && (!threatNear || dmd < 90 || downedMate.isPlayer)) {
-        b.moveX = downedMate.x; b.moveY = downedMate.y; b.wantMove = dmd > REVIVE_RANGE * 0.6;
+        b.intent = 'REVIVING ' + downedMate.name; b.moveX = downedMate.x; b.moveY = downedMate.y; b.wantMove = dmd > REVIVE_RANGE * 0.6;
         if (dmd < REVIVE_RANGE) { b.revTarget = downedMate; }
         if (isAlly && this.r() < 0.3) this.say(b, downedMate.isPlayer ? 'reviveme' : 'reviving');
         return;
@@ -322,9 +322,10 @@ export class Game {
       b.strafeT -= 0.15; if (b.strafeT <= 0) { b.strafe = -b.strafe; b.strafeT = rnd(this.r, 0.8, 2.2); }
       const medic = sq.members.find(m => m.cls.healer && m.alive && !m.downed && m !== b);
       const cover = (lowHp || (b.shield <= 0 && b.hp < b.maxHp * 0.55 && !b.bursting)) ? this.findCover(b, target) : null;
-      if (cover) { mx = cover.x; my = cover.y; }
+      b.intent = 'ENGAGING';
+      if (cover) { mx = cover.x; my = cover.y; b.intent = 'TAKING COVER'; }
       else if (lowHp && (medic || isAlly) && !(isAlly && stance === 'attack')) { // retreat toward medic/leader away from target
-        const anchor = medic || leader; mx = anchor.x - Math.cos(ang) * 60; my = anchor.y - Math.sin(ang) * 60;
+        const anchor = medic || leader; mx = anchor.x - Math.cos(ang) * 60; my = anchor.y - Math.sin(ang) * 60; b.intent = 'RETREATING';
       } else if (bd > desired + 40) { mx = b.x + Math.cos(ang) * 100 + Math.cos(ang + 1.57) * b.strafe * 30; my = b.y + Math.sin(ang) * 100 + Math.sin(ang + 1.57) * b.strafe * 30; }
       else if (bd < desired - 60) { mx = b.x - Math.cos(ang) * 80 + Math.cos(ang + 1.57) * b.strafe * 40; my = b.y - Math.sin(ang) * 80 + Math.sin(ang + 1.57) * b.strafe * 40; }
       else { mx = b.x + Math.cos(ang + 1.57) * b.strafe * 70; my = b.y + Math.sin(ang + 1.57) * b.strafe * 70; }
@@ -335,6 +336,7 @@ export class Game {
     }
     // --- zone move ---
     if (zoneUrgent) {
+      b.intent = 'MOVING TO RING';
       if (isAlly) { // allies stick near player if player is heading in; otherwise move to zone but near player's direction
         if (stance === 'hold') { b.moveX = zx; b.moveY = zy; b.holdX = zx; b.holdY = zy; }
         else { b.moveX = zx; b.moveY = zy; }
@@ -351,9 +353,10 @@ export class Game {
       for (const l of this.loot) { if (l.taken) continue; const d = dist(b.x, b.y, l.x, l.y); if (d > bdl) continue; const useful = (l.kind === 'weapon' && WEAPONS[l.wpn].tier > w.tier) || (l.kind === 'shield' && wantShield) || (l.kind === 'health' && wantHp) || l.kind === 'boost'; if (!useful) continue; if (isAlly && stance !== 'attack' && dist(l.x, l.y, leashPt.x, leashPt.y) > (stance === 'hold' ? 120 : 260)) continue; if (l.claimed && l.claimed !== b && l.claimed.alive) continue; bdl = d; best = l; }
       if (best) { b.lootTarget = best; best.claimed = b; }
     }
-    if (b.lootTarget) { b.moveX = b.lootTarget.x; b.moveY = b.lootTarget.y; b.wantMove = true; return; }
+    if (b.lootTarget) { b.intent = 'GRABBING ' + (b.lootTarget.kind === 'weapon' ? WEAPONS[b.lootTarget.wpn].name.toUpperCase() : b.lootTarget.kind.toUpperCase()); b.moveX = b.lootTarget.x; b.moveY = b.lootTarget.y; b.wantMove = true; return; }
     // --- ally default behaviour by stance ---
     if (isAlly) {
+      b.intent = stance === 'hold' ? 'HOLDING' : stance === 'attack' ? 'PUSHING' : stance === 'regroup' ? 'REGROUPING' : 'FOLLOWING';
       if (stance === 'hold') { const d = dist(b.x, b.y, b.holdX, b.holdY); const off = this.formationOffset(b, null); b.moveX = b.holdX + off.x * 0.6; b.moveY = b.holdY + off.y * 0.6; b.wantMove = d > 40 || dist(b.x, b.y, b.moveX, b.moveY) > 30; return; }
       if (stance === 'attack') { // push toward last known enemy or pinged location, else follow
         if (this.pingMarker && this.pingMarker.kind === 'attack' && this.pingMarker.bot && this.pingMarker.bot.alive) { const t = this.pingMarker.bot; b.moveX = t.x + (this.r() - 0.5) * 80; b.moveY = t.y + (this.r() - 0.5) * 80; b.wantMove = true; return; }
@@ -428,7 +431,7 @@ export class Game {
     for (let i = 0; i < w.pellets; i++) {
       const a = angle + (this.r() - 0.5) * 2 * w.spread * (w.pellets > 1 ? 1.6 : 1);
       const sp = w.speed * (w.pellets > 1 ? rnd(this.r, 0.8, 1.1) : 1);
-      this.bullets.push({ x: b.x + Math.cos(angle) * 18, y: b.y + Math.sin(angle) * 18, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: w.life * (w.pellets > 1 ? rnd(this.r, 0.7, 1.05) : 1), owner: b, w, hits: 0 });
+      this.bullets.push({ x0: b.x + Math.cos(angle) * 18, y0: b.y + Math.sin(angle) * 18, x: b.x + Math.cos(angle) * 18, y: b.y + Math.sin(angle) * 18, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: w.life * (w.pellets > 1 ? rnd(this.r, 0.7, 1.05) : 1), owner: b, w, hits: 0 });
     }
     b.kickT = 0.08;
     this.event({ t: 'shot', x: b.x + Math.cos(angle) * 20, y: b.y + Math.sin(angle) * 20, ang: angle, w, bot: b });
