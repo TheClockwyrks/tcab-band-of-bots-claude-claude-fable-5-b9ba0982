@@ -25,8 +25,9 @@ const ALLY_LINES = {
 };
 
 export class Game {
-  constructor(seed, dropX, dropY, protocol = 'aegis') {
-    this.seed = seed; this.protocol = protocol;
+  constructor(seed, dropX, dropY, protocol = 'aegis', difficulty = 'veteran') {
+    this.seed = seed; this.protocol = protocol; this.difficulty = difficulty;
+    this.diffErr = difficulty === 'rookie' ? 1.35 : difficulty === 'elite' ? 0.82 : 1; this.diffCd = difficulty === 'rookie' ? 1.85 : difficulty === 'elite' ? 1.35 : 1.55;
     this.r = mulberry(seed ^ 0x9e3779b9);
     this.world = new World(seed);
     this.time = 0;
@@ -254,7 +255,7 @@ export class Game {
       b.burstT = (b.burstT || 0) - dt;
       if (b.burstT <= 0) { b.bursting = !b.bursting; b.burstT = b.bursting ? rnd(this.r, 0.4, 0.9) * (b.squad.id === 0 ? 1.4 : 1) : rnd(this.r, 0.5, 1.2) * (b.squad.id === 0 ? 0.6 : 1); }
       if (this.time - b.targetSince > 0.35 && dtg < w.range * 1.45 && b.canSee && b.bursting && !(w.splash && dtg < 110)) {
-        let err = (1 - b.accuracy) * 0.3 + 0.12 + dtg / 2200; if (b.squad.id === 0) err *= 0.6; else if (t.isPlayer) err *= 1.25;
+        let err = (1 - b.accuracy) * 0.3 + 0.12 + dtg / 2200; if (b.squad.id === 0) err *= 0.6; else { err *= this.diffErr; if (t.isPlayer) err *= 1.25; }
         this.tryFire(b, b.aim + (this.r() - 0.5) * 2 * err);
       }
     } else if (b.wantMove && (Math.abs(b.vx) + Math.abs(b.vy)) > 1) b.aim = Math.atan2(b.vy, b.vx);
@@ -427,7 +428,7 @@ export class Game {
   // ---------- firing ----------
   tryFire(b, angle) {
     if (b.cooldown > 0 || b.downed) return false;
-    const w = WEAPONS[b.weapon]; b.cooldown = w.rate * (b.isPlayer ? 1 : (w.splash ? 2.2 : 1.55));
+    const w = WEAPONS[b.weapon]; b.cooldown = w.rate * (b.isPlayer ? 1 : b.squad.id === 0 ? 1.3 : (w.splash ? 2.2 : this.diffCd));
     for (let i = 0; i < w.pellets; i++) {
       const a = angle + (this.r() - 0.5) * 2 * w.spread * (w.pellets > 1 ? 1.6 : 1);
       const sp = w.speed * (w.pellets > 1 ? rnd(this.r, 0.8, 1.1) : 1);

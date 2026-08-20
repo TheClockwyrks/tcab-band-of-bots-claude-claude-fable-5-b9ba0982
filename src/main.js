@@ -20,6 +20,8 @@ const PROTOCOLS = [
   { id: 'overclock', name: 'OVERCLOCK', color: '#ff8c1a', desc: ['+10% squad speed and', 'your dash recharges twice as fast.'] },
 ];
 let protocol = localStorage.getItem('lbs_protocol') || 'aegis';
+const DIFFS = [{ id: 'rookie', name: 'ROOKIE', color: '#7dff3a', desc: 'enemy bots aim worse and fire slower' }, { id: 'veteran', name: 'VETERAN', color: '#ffd21e', desc: 'the intended challenge' }, { id: 'elite', name: 'ELITE', color: '#ff5a5a', desc: 'sharp, fast, unforgiving' }];
+let difficulty = localStorage.getItem('lbs_diff') || 'veteran';
 let game = null, state = 'loading', loadProg = 0, stateT = 0, seed = (Math.random() * 1e9) | 0, prevTime = performance.now(), dropPos = null, bestPlace = +(localStorage.getItem('lbs_best') || 0), matches = +(localStorage.getItem('lbs_matches') || 0), wins = +(localStorage.getItem('lbs_wins') || 0), titleWorldGame = null, endStats = null, hoverBtn = null, lastHover = null, titleCam = { x: 0, y: 0, a: 0 };
 const FONT = 'Verdana, Geneva, sans-serif';
 const FX = {}; // particle defs filled after load
@@ -44,7 +46,7 @@ async function boot() {
 }
 function startGame(dx, dy) {
   seed = (Math.random() * 1e9) | 0;
-  game = new Game(seed, dx, dy, protocol); renderer.buildWorld(game.world); renderer.decals = []; renderer.floaters = []; particles.n = 0;
+  game = new Game(seed, dx, dy, protocol, difficulty); renderer.buildWorld(game.world); renderer.decals = []; renderer.floaters = []; particles.n = 0;
   renderer.camX = dx - renderer.vw / 2; renderer.camY = dy - renderer.vh / 2; hud.notices = []; hud.mapOpen = false;
   state = 'play'; stateT = 0; audio.playMusic(Math.random() < 0.5 ? 'music_battle' : 'music_battle2', 2); audio.play('deploy'); audio.loop('amb_wind', 0.0); audio.loop('hover_loop', 0.0);
   hud.notice('DEPLOYED — LAST BOLT STANDING WINS', '#7af3ff', 4); game.tutorial = [[6, 'Your squad follows you. Grab loot: weapons, shields, repair kits.'], [14, 'Press 1–4 to give orders. Q or right-click to ping.'], [24, 'Allies revive you when you fall — and you can revive them with E.'], [36, 'Stay inside the ring. It will shrink until only one squad is left.']];
@@ -165,6 +167,8 @@ function drawDrop(dt, t) {
   g.strokeStyle = '#ff5a5a'; g.lineWidth = 2; g.strokeRect(mx, my, S, S);
   const hx = input.mouse.x / ui, hy = input.mouse.y / ui; const inside = hx >= mx && hx <= mx + S && hy >= my && hy <= my + S;
   if (inside) { g.strokeStyle = '#2ee6ff'; g.lineWidth = 2; g.beginPath(); g.arc(hx, hy, 10 + 3 * Math.sin(t * 6), 0, TAU); g.stroke(); g.beginPath(); g.moveTo(hx - 16, hy); g.lineTo(hx + 16, hy); g.moveTo(hx, hy - 16); g.lineTo(hx, hy + 16); g.stroke(); txt(g, 'DROP HERE', hx, hy - 18, 12, '#2ee6ff'); for (const c of input.clicks) if (c.button === 0) { const wx = clamp((c.x / ui - mx) / S * MAP, 80, MAP - 80), wy = clamp((c.y / ui - my) / S * MAP, 80, MAP - 80); const [fx, fy] = game.world.freeSpot(wx, wy, 30, game.r); startGame(fx, fy); return; } }
+  // opponent skill selector under the protocols
+  { const y = my + 40 + 3 * 96 + 10; txt(g, 'OPPONENT SKILL', px + pw / 2, y + 12, 13, '#bff7ff'); const di = DIFFS.findIndex(d => d.id === difficulty); const d = DIFFS[di]; if (button(g, 'diff', `◀  ${d.name}  ▶`, px, y + 22, pw, 40, ui, d.color)) { difficulty = DIFFS[(di + 1) % DIFFS.length].id; localStorage.setItem('lbs_diff', difficulty); audio.play('ui_click'); } txt(g, d.desc, px + pw / 2, y + 78, 10, '#9ab', 'center', false, true); }
   if (button(g, 'random', 'RANDOM DROP', mx + S / 2 - 110, my + S + 16, 220, 44, ui, '#ffd21e')) { const wx = 200 + Math.random() * (MAP - 400), wy = 200 + Math.random() * (MAP - 400); const [fx, fy] = game.world.freeSpot(wx, wy, 30, game.r); startGame(fx, fy); }
 }
 function drawEnd(dt, t) {
