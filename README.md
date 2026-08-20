@@ -6,7 +6,7 @@
 
 You are **CAPTAIN**, leader of Bolt Squad: you plus three AI teammates — **BULWARK** the heavy, **DART** the scout and **WRENCH** the medic. Twenty-five rival squads of scrap-hungry bots (104 combatants in total) drop into the same junkyard. A red "crusher ring" closes in phase by phase, forcing everyone toward the centre. The last squad with a bot still standing wins.
 
-Matches last roughly four to six minutes, every map is procedurally generated, and your squad-mates genuinely carry their weight: they loot, pick smart targets, heal, fall back when hurt, revive you when you drop, and call out what they see.
+Matches last roughly three to five minutes, every map is procedurally generated, and your squad-mates genuinely carry their weight: they loot, pick smart targets, heal, fall back when hurt, revive you when you drop, and call out what they see.
 
 ## How a match plays
 
@@ -14,7 +14,7 @@ Matches last roughly four to six minutes, every map is procedurally generated, a
 2. **Loot up.** Everyone starts with a Blaster. Crates hold better guns (Repeater, Scatter, Railgun, Rocket, chain-lightning Arc), shield cells, repair kits and speed chips. Walk over an item to take it; your allies grab upgrades on their own.
 3. **Fight and survive the ring.** Being outside the ring hurts more and more as the match goes on. A dashed white circle shows where the next ring will be; a yellow arrow points you there when you need to move.
 4. **Keep the crew alive.** A bot that loses all health is *knocked* rather than killed: teammates can revive it by standing next to it for a few seconds. A whole squad is eliminated only when nobody is left standing. If you are knocked, your squad comes for you; if a teammate is knocked, hold **E** next to them.
-5. **Win** when your squad is the last one alive — or check your placement on the results screen and drop again.
+5. **Win** when your squad is the last one alive. If you are scrapped for good while teammates still stand, you spectate and the match plays out — your crew can still carry the win home. Either way, check your placement on the results screen and drop again.
 
 Supply drops mid-match mark rare weapons on the map, the kill feed tracks your crew's work, and the counters at the top show squads and bots remaining.
 
