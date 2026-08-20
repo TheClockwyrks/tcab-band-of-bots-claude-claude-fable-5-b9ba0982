@@ -20,7 +20,7 @@ const PROTOCOLS = [
   { id: 'overclock', name: 'OVERCLOCK', color: '#ff8c1a', desc: ['+10% squad speed and', 'your dash recharges twice as fast.'] },
 ];
 let protocol = localStorage.getItem('lbs_protocol') || 'aegis';
-let game = null, state = 'loading', loadProg = 0, stateT = 0, seed = (Math.random() * 1e9) | 0, prevTime = performance.now(), dropPos = null, bestPlace = +(localStorage.getItem('lbs_best') || 0), matches = +(localStorage.getItem('lbs_matches') || 0), titleWorldGame = null, endStats = null, hoverBtn = null, lastHover = null, titleCam = { x: 0, y: 0, a: 0 };
+let game = null, state = 'loading', loadProg = 0, stateT = 0, seed = (Math.random() * 1e9) | 0, prevTime = performance.now(), dropPos = null, bestPlace = +(localStorage.getItem('lbs_best') || 0), matches = +(localStorage.getItem('lbs_matches') || 0), wins = +(localStorage.getItem('lbs_wins') || 0), titleWorldGame = null, endStats = null, hoverBtn = null, lastHover = null, titleCam = { x: 0, y: 0, a: 0 };
 const FONT = 'Verdana, Geneva, sans-serif';
 const FX = {}; // particle defs filled after load
 
@@ -94,6 +94,7 @@ function processEvents() {
 function endGame(won) {
   state = 'end'; stateT = 0; endStats = { won, placement: game.placement, kills: game.kills, time: game.time, squad: game.allies.map(a => a.alive), me: game.player.alive };
   if (!bestPlace || game.placement < bestPlace) { bestPlace = game.placement; localStorage.setItem('lbs_best', bestPlace); }
+  if (won) { wins++; localStorage.setItem('lbs_wins', wins); }
   audio.stopMusic(2); audio.play(won ? 'win' : 'lose', { vol: 0.9 });
 }
 // ---------- per-state update/draw ----------
@@ -136,7 +137,7 @@ function drawTitle(dt, t) {
   if (button(g, 'deploy', 'DEPLOY  ▶', cx - 130, h * 0.68, 260, 56, ui)) { audio.init().then(() => { audio.play('ui_click'); audio.playMusic('music_title', 1); }); toDrop(); }
   txt(g, 'WASD move · mouse aim · LMB fire · SPACE dash · E revive', cx, h * 0.68 + 84, 12, '#9ab', 'center', false, true);
   txt(g, '1-4 squad stances · Q / right-click ping (focus · fetch · move) · TAB map', cx, h * 0.68 + 104, 12, '#9ab', 'center', false, true);
-  if (matches > 0) txt(g, `Matches: ${matches}   Best placement: #${bestPlace}`, cx, h - 30, 12, '#ffd21e', 'center', false, true);
+  if (matches > 0) txt(g, `Matches: ${matches}   Wins: ${wins}   Best placement: #${bestPlace}`, cx, h - 30, 12, '#ffd21e', 'center', false, true);
   txt(g, 'N: mute', w - 20, h - 14, 10, '#667', 'right', false, false);
   if (hoverBtn !== lastHover && hoverBtn) audio.play('ui_hover', { vol: 0.3 }); lastHover = hoverBtn;
 }
@@ -154,7 +155,7 @@ function drawDrop(dt, t) {
   txt(g, 'Click anywhere on the scrapyard. Your squad drops together. Yards (gold) hold the best loot — and the most company.', mx + S / 2, my - 6, 12, '#9ab', 'center', false, true);
   g.drawImage(renderer.minimapImg, mx, my, S, S);
   // show yards as loot glows
-  for (const c of game.world.clusters) { g.fillStyle = 'rgba(255,210,30,0.12)'; g.beginPath(); g.arc(mx + c.x / MAP * S, my + c.y / MAP * S, c.rad / MAP * S + 6, 0, TAU); g.fill(); }
+  for (const c of game.world.clusters) { g.fillStyle = 'rgba(255,210,30,0.10)'; g.beginPath(); g.arc(mx + c.x / MAP * S, my + c.y / MAP * S, c.rad / MAP * S * 0.55 + 3, 0, TAU); g.fill(); g.strokeStyle = 'rgba(255,210,30,0.35)'; g.lineWidth = 1; g.stroke(); }
   g.strokeStyle = '#ff5a5a'; g.lineWidth = 2; g.strokeRect(mx, my, S, S);
   const hx = input.mouse.x / ui, hy = input.mouse.y / ui; const inside = hx >= mx && hx <= mx + S && hy >= my && hy <= my + S;
   if (inside) { g.strokeStyle = '#2ee6ff'; g.lineWidth = 2; g.beginPath(); g.arc(hx, hy, 10 + 3 * Math.sin(t * 6), 0, TAU); g.stroke(); g.beginPath(); g.moveTo(hx - 16, hy); g.lineTo(hx + 16, hy); g.moveTo(hx, hy - 16); g.lineTo(hx, hy + 16); g.stroke(); txt(g, 'DROP HERE', hx, hy - 18, 12, '#2ee6ff'); for (const c of input.clicks) if (c.button === 0) { const wx = clamp((c.x / ui - mx) / S * MAP, 80, MAP - 80), wy = clamp((c.y / ui - my) / S * MAP, 80, MAP - 80); const [fx, fy] = game.world.freeSpot(wx, wy, 30, game.r); startGame(fx, fy); return; } }

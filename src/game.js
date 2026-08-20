@@ -397,6 +397,7 @@ export class Game {
     if (b.dmgFlash > 0) b.dmgFlash -= dt;
     if (b.flash > 0) b.flash -= dt;
     b.cooldown -= dt;
+    if (b.kx || b.ky) { const [kx2, ky2] = this.world.moveCircle(b.x, b.y, BOT_R, b.kx * dt, b.ky * dt); b.x = kx2; b.y = ky2; const dk = Math.max(0, 1 - dt * 9); b.kx *= dk; b.ky *= dk; if (Math.abs(b.kx) + Math.abs(b.ky) < 2) { b.kx = 0; b.ky = 0; } }
     const mv = Math.abs(b.vx) + Math.abs(b.vy) > 2;
     if (mv) {
       const [nx, ny] = this.world.moveCircle(b.x, b.y, BOT_R, b.vx * dt, b.vy * dt);
@@ -439,7 +440,7 @@ export class Game {
         let bestT = 2;
         for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) { const cell = this.hash[cy * HN + cx]; for (let k = 0; k < cell.length; k++) { const o = cell[k]; if (o.squad === b.owner.squad || !o.alive || (b.pierced && b.pierced.includes(o))) continue; const rad = o.downed ? BOT_R * 0.8 : BOT_R + 2; // segment-circle
           const dx = nx - ox, dy = ny - oy, fx = ox - o.x, fy = oy - o.y; const A = dx * dx + dy * dy || 1e-6, B = 2 * (fx * dx + fy * dy), C = fx * fx + fy * fy - rad * rad; let disc = B * B - 4 * A * C; if (disc < 0) continue; disc = Math.sqrt(disc); let t = (-B - disc) / (2 * A); if (t < 0) t = (-B + disc) / (2 * A); if (t < 0 || t > 1) { if (C < 0) t = 0; else continue; } if (t < bestT) { bestT = t; hitBot = o; } } }
-        if (hitBot) { hitX = ox + (nx - ox) * bestT; hitY = oy + (ny - oy) * bestT; this.damage(hitBot, b.w.dmg, b.owner); this.event({ t: 'hit', x: hitX, y: hitY, ang: Math.atan2(b.vy, b.vx), w: b.w, bot: hitBot, owner: b.owner }); if (b.w.pierce && b.hits < 1) { b.hits++; (b.pierced || (b.pierced = [])).push(hitBot); } else dead = true; }
+        if (hitBot) { hitX = ox + (nx - ox) * bestT; hitY = oy + (ny - oy) * bestT; { const kb = Math.min(140, b.w.dmg * 4) * (hitBot.cls.id === 1 ? 0.5 : 1); const sp = Math.hypot(b.vx, b.vy) || 1; hitBot.kx = (hitBot.kx || 0) + b.vx / sp * kb; hitBot.ky = (hitBot.ky || 0) + b.vy / sp * kb; } this.damage(hitBot, b.w.dmg, b.owner); this.event({ t: 'hit', x: hitX, y: hitY, ang: Math.atan2(b.vy, b.vx), w: b.w, bot: hitBot, owner: b.owner }); if (b.w.pierce && b.hits < 1) { b.hits++; (b.pierced || (b.pierced = [])).push(hitBot); } else dead = true; }
       }
       if (dead) {
         if (b.w.splash) this.explode(hitX, hitY, b.w.splash, b.w.dmg, b.owner);
@@ -449,7 +450,7 @@ export class Game {
   }
   explode(x, y, rad, dmg, owner) {
     this.event({ t: 'explode', x, y, big: true });
-    this.nearby(x, y, rad, o => { if (!o.alive || (owner && o.squad === owner.squad)) return; const d = dist(x, y, o.x, o.y); const f = clamp(1 - d / rad, 0.25, 1); this.damage(o, dmg * f, owner); });
+    this.nearby(x, y, rad, o => { if (!o.alive || (owner && o.squad === owner.squad)) return; const d = dist(x, y, o.x, o.y); const f = clamp(1 - d / rad, 0.25, 1); const dd = d || 1; o.kx = (o.kx || 0) + (o.x - x) / dd * 220 * f; o.ky = (o.ky || 0) + (o.y - y) / dd * 220 * f; this.damage(o, dmg * f, owner); });
     const dp = dist(x, y, this.player.x, this.player.y); if (dp < 500) this.shake = Math.max(this.shake, 9 * (1 - dp / 500));
   }
   damage(b, amount, attacker, isZone = false) {
