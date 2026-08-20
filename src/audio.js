@@ -31,7 +31,7 @@ export class AudioMan {
     if (!this.ctx) return; const buf = this.buffers[name]; if (!buf) return;
     if (this.musicName === name && this.musicSrc) return;
     this.stopMusic(fade * 0.6);
-    const src = this.ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+    const src = this.ctx.createBufferSource(); src.buffer = buf; src.loop = true; if (name === 'music_battle') { src.loopStart = 0; src.loopEnd = 60.0; } if (name === 'music_title') { src.loopStart = 0; src.loopEnd = 41.739; }
     const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, this.ctx.currentTime); g.gain.exponentialRampToValueAtTime(1, this.ctx.currentTime + fade); src.connect(g); g.connect(this.musicGain); src.start();
     this.musicSrc = src; this.musicTrackGain = g; this.musicName = name;
   }

@@ -24,6 +24,10 @@ export class Hud {
     // damage vignette
     if (p.dmgFlash > 0 || p.hp < p.maxHp * 0.3) { const a = (p.dmgFlash > 0 ? 0.35 : 0) + (p.hp < p.maxHp * 0.3 && !p.downed ? 0.18 + 0.12 * Math.sin(t * 6) : 0); const grd = g.createRadialGradient(w / 2, h / 2, h * 0.3, w / 2, h / 2, h * 0.75); grd.addColorStop(0, 'rgba(255,0,0,0)'); grd.addColorStop(1, `rgba(255,20,20,${a})`); g.fillStyle = grd; g.fillRect(0, 0, w, h); }
     if (!game.inZone(p.x, p.y)) { const grd = g.createRadialGradient(w / 2, h / 2, h * 0.25, w / 2, h / 2, h * 0.8); grd.addColorStop(0, 'rgba(255,60,60,0)'); grd.addColorStop(1, `rgba(255,60,60,${0.25 + 0.1 * Math.sin(t * 8)})`); g.fillStyle = grd; g.fillRect(0, 0, w, h); text(g, 'OUTSIDE THE RING — GET INSIDE!', w / 2, h * 0.22, 18, '#ff7a7a', 'center', true, true); }
+    // vignette
+    { const grd = g.createRadialGradient(w / 2, h / 2, h * 0.45, w / 2, h / 2, h * 0.95); grd.addColorStop(0, 'rgba(0,0,0,0)'); grd.addColorStop(1, 'rgba(0,0,0,0.45)'); g.fillStyle = grd; g.fillRect(0, 0, w, h); }
+    // zone direction arrow when outside the (next) ring
+    { const z = game.zone; const tgt = (!game.inZone(p.x, p.y)) ? z : (z.next && z.state === 'shrink' && dist(p.x, p.y, z.next.cx, z.next.cy) > z.next.r) ? z.next : null; if (tgt && p.alive) { const ang = Math.atan2(tgt.cy - p.y, tgt.cx - p.x); const R = Math.min(w, h) * 0.3; g.save(); g.translate(w / 2 + Math.cos(ang) * R, h / 2 + Math.sin(ang) * R); g.rotate(ang); g.fillStyle = tgt === z ? '#ff5a5a' : '#ffd21e'; g.globalAlpha = 0.7 + 0.3 * Math.sin(t * 8); g.beginPath(); g.moveTo(18, 0); g.lineTo(-10, -12); g.lineTo(-4, 0); g.lineTo(-10, 12); g.closePath(); g.fill(); g.globalAlpha = 1; g.restore(); const dd = (dist(p.x, p.y, tgt.cx, tgt.cy) - tgt.r) | 0; text(g, `${tgt === z ? 'SAFE ZONE' : 'NEXT RING'} ${dd}m`, w / 2 + Math.cos(ang) * (R + 30), h / 2 + Math.sin(ang) * (R + 30) + 4, 11, tgt === z ? '#ff7a7a' : '#ffd21e', 'center', true, true); } }
     // ---- top center: alive + zone timer ----
     const z = game.zone, ph = ZONE_PHASES[z.phase];
     const aliveBots = game.bots.filter(b => b.alive).length;
@@ -62,6 +66,7 @@ export class Hud {
     // dash cooldown
     const dc = 1 - clamp(p.dashCd / 2, 0, 1); bar(g, 200, by + 60, 80, 6, dc, dc >= 1 ? '#fff' : '#9ab', 'rgba(0,0,0,0.5)'); text(g, 'DASH [SPACE]', 200, by + 76, 8, dc >= 1 ? '#fff' : '#889', 'left', false);
     text(g, `KILLS ${game.kills}`, 22, by + 74, 10, '#ffd21e');
+    if (!p.alive) { panel(g, w / 2 - 200, 80, 400, 50, 0.7); const a = game.allies.find(a => a.alive && !a.downed) || game.allies.find(a => a.alive); text(g, 'YOU WERE SCRAPPED — SPECTATING ' + (a ? a.name : ''), w / 2, 101, 14, '#ff7a7a', 'center'); text(g, 'Your squad fights on without you. Win or lose, the match plays out.', w / 2, 120, 10, '#bcd', 'center', false); }
     if (p.downed) { panel(g, w / 2 - 180, h / 2 - 60, 360, 70, 0.7); text(g, 'YOU ARE DOWN', w / 2, h / 2 - 30, 22, '#ff5a5a', 'center'); const reviverAlive = allies.some(a => a.alive && !a.downed); text(g, reviverAlive ? (p.reviveProg > 0 ? `REVIVING… ${(p.reviveProg * 100) | 0}%` : 'Your squad is coming. Hold on…') : 'No one left to revive you…', w / 2, h / 2 - 4, 13, '#fff', 'center', false); bar(g, w / 2 - 150, h / 2 + 2, 300, 6, p.downTimer / 22, '#ff5a5a'); }
     // ---- command bar (bottom center) ----
     const cbw = 4 * 96 + 8, cbx = w / 2 - cbw / 2, cby = h - 58;

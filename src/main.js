@@ -41,7 +41,7 @@ function startGame(dx, dy) {
   game = new Game(seed, dx, dy); renderer.buildWorld(game.world); renderer.decals = []; renderer.floaters = []; particles.n = 0;
   renderer.camX = dx - renderer.vw / 2; renderer.camY = dy - renderer.vh / 2; hud.notices = []; hud.mapOpen = false;
   state = 'play'; stateT = 0; audio.playMusic('music_battle', 2); audio.play('deploy');
-  hud.notice('DEPLOYED — LAST BOLT STANDING WINS', '#7af3ff', 4);
+  hud.notice('DEPLOYED — LAST BOLT STANDING WINS', '#7af3ff', 4); game.tutorial = [[6, 'Your squad follows you. Grab loot: weapons, shields, repair kits.'], [14, 'Press 1–4 to give orders. Q or right-click to ping.'], [24, 'Allies revive you when you fall — and you can revive them with E.'], [36, 'Stay inside the ring. It will shrink until only one squad is left.']];
   matches++; localStorage.setItem('lbs_matches', matches);
 }
 function toDrop() { // pick a drop location on the map
@@ -77,6 +77,8 @@ function processEvents() {
       case 'playerdown': hud.notice('YOU ARE DOWN — SQUAD, HELP!', '#ff5a5a', 3); audio.duck(0.2, 0.5); break;
       case 'supply': hud.notice('SUPPLY DROP INBOUND', '#ff8c1a', 3); audio.play('supply', { vol: 0.7 }); break;
       case 'supplyland': spawnFx('explosion', e.x, e.y, 0, 0.8); audio.play('explode', { x: e.x, y: e.y, vol: 0.7 }); break;
+      case 'squadsleft': hud.notice(e.n === 2 ? 'FINAL SHOWDOWN — 2 SQUADS LEFT' : `${e.n} SQUADS REMAIN`, e.n <= 3 ? '#ff8c1a' : '#bff7ff', 3); audio.play('zone_warn', { vol: 0.35 }); break;
+      case 'spectate': hud.notice('YOU WERE SCRAPPED — YOUR SQUAD FIGHTS ON', '#ff7a7a', 4); audio.duck(0.3, 1); break;
       case 'gameover': endGame(e.won); break;
     }
   }
@@ -84,7 +86,7 @@ function processEvents() {
   if (game.player.alive && !game.player.downed) audio.duck(0.45, 1);
 }
 function endGame(won) {
-  state = 'end'; stateT = 0; endStats = { won, placement: game.placement, kills: game.kills, time: game.time, squad: game.allies.map(a => a.alive) };
+  state = 'end'; stateT = 0; endStats = { won, placement: game.placement, kills: game.kills, time: game.time, squad: game.allies.map(a => a.alive), me: game.player.alive };
   if (!bestPlace || game.placement < bestPlace) { bestPlace = game.placement; localStorage.setItem('lbs_best', bestPlace); }
   audio.stopMusic(2); audio.play(won ? 'win' : 'lose', { vol: 0.9 });
 }
@@ -154,7 +156,7 @@ function drawEnd(dt, t) {
   if (stateT < 1) return;
   const ui = clamp(H / 900, 0.6, 1.5); g.setTransform(ui, 0, 0, ui, 0, 0); const w = W / ui, h = H / ui; const s = endStats;
   const cx = w / 2, y0 = h * 0.25;
-  if (s.won) { txt(g, 'LAST BOLT STANDING', cx, y0, 64, '#ffd21e'); txt(g, 'VICTORY — your squad owns the scrapyard', cx, y0 + 40, 18, '#7af3ff'); }
+  if (s.won) { txt(g, 'LAST BOLT STANDING', cx, y0, 64, '#ffd21e'); txt(g, s.me ? 'VICTORY — your squad owns the scrapyard' : 'VICTORY — your squad carried you home', cx, y0 + 40, 18, '#7af3ff'); }
   else { txt(g, 'SCRAPPED', cx, y0, 64, '#ff5a5a'); txt(g, `Your squad finished #${s.placement} of ${SQUADS}`, cx, y0 + 40, 18, '#e8f4ff'); }
   const secs = s.time | 0; txt(g, `Kills: ${s.kills}    Survived: ${(secs / 60) | 0}:${String(secs % 60).padStart(2, '0')}    Best: #${bestPlace}`, cx, y0 + 80, 16, '#bcd', 'center', false, true);
   const names = ['BULWARK', 'DART', 'WRENCH'];
@@ -182,7 +184,7 @@ function drawLoading() {
 function frame(now) {
   let dt = Math.min(0.05, (now - prevTime) / 1000); prevTime = now; stateT += dt; const t = now / 1000;
   if (state === 'loading') drawLoading();
-  else if (state === 'title') { particles.update(dt); drawTitle(dt, t); }
+  else if (state === 'title') { if (titleWorldGame && !titleWorldGame.over && titleWorldGame.time < 400) { const tp = titleWorldGame.player; tp.hp = tp.maxHp; titleWorldGame.update(Math.min(dt, 0.033), { mx: 0, my: 0, aimX: tp.x + 1, aimY: tp.y, fire: false, dash: false, use: false }); for (const e of titleWorldGame.events) { if (e.t === 'shot') spawnFx('muzzle', e.x, e.y, e.ang, 1); else if (e.t === 'hit') spawnFx('hit', e.x, e.y, e.ang, 1); else if (e.t === 'explode' || e.t === 'death') spawnFx('explosion', e.x, e.y, 0, 1); } titleWorldGame.events.length = 0; } particles.update(dt); drawTitle(dt, t); }
   else if (state === 'drop') drawDrop(dt, t);
   else if (state === 'play') {
     const inp = playInput(dt);
@@ -190,6 +192,7 @@ function frame(now) {
       // fixed-step sim for stability
       const STEP = 1 / 60; game.accum = (game.accum || 0) + dt; let n = 0; while (game.accum >= STEP && n < 4) { game.update(STEP, inp); game.accum -= STEP; n++; inp.dash = false; }
       processEvents(); ambientFx(dt); particles.update(dt);
+      if (game.tutorial && game.tutorial.length && game.time > game.tutorial[0][0]) { hud.notice(game.tutorial.shift()[1], '#e8f4ff', 4.5); }
       renderer.updateCamera(game, input, dt); renderer.drawWorld(game, particles, input, dt, t); hud.draw(game, input, dt, t);
     } else drawPause();
   }

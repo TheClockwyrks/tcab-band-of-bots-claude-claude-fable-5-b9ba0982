@@ -11,14 +11,14 @@ export const WEAPONS = [
   { id: 1, name: 'Repeater', tier: 1, dmg: 7,  rate: 0.085, speed: 640, spread: 0.07, life: 0.6, pellets: 1, range: 220, sfx: 'shoot_repeater', color: '#ffd21e', kick: 1.5 },
   { id: 2, name: 'Scatter',  tier: 1, dmg: 9,  rate: 0.75, speed: 560, spread: 0.16, life: 0.33, pellets: 6, range: 130, sfx: 'shoot_scatter', color: '#ff8c1a', kick: 6 },
   { id: 3, name: 'Railgun',  tier: 2, dmg: 50, rate: 1.15, speed: 1500, spread: 0.0, life: 0.6, pellets: 1, range: 440, sfx: 'shoot_rail', color: '#dcc4ff', kick: 8, pierce: true },
-  { id: 4, name: 'Rocket',   tier: 2, dmg: 40, rate: 1.25, speed: 420, spread: 0.01, life: 1.6, pellets: 1, range: 320, sfx: 'shoot_rocket', color: '#ff3b3b', kick: 5, splash: 75 },
+  { id: 4, name: 'Rocket',   tier: 2, dmg: 36, rate: 1.3, speed: 420, spread: 0.01, life: 1.6, pellets: 1, range: 320, sfx: 'shoot_rocket', color: '#ff3b3b', kick: 5, splash: 64 },
 ];
 
 export const CLASSES = [
   { id: 0, name: 'CAPTAIN', chassis: 0, hp: 110, speed: 195, accuracy: 1.0 },
-  { id: 1, name: 'BULWARK', chassis: 1, hp: 165, speed: 160, accuracy: 0.85 },
-  { id: 2, name: 'DART',    chassis: 2, hp: 90,  speed: 225, accuracy: 0.9 },
-  { id: 3, name: 'WRENCH',  chassis: 3, hp: 105, speed: 185, accuracy: 0.8, healer: true },
+  { id: 1, name: 'BULWARK', chassis: 1, hp: 180, speed: 160, accuracy: 0.85 },
+  { id: 2, name: 'DART',    chassis: 2, hp: 100,  speed: 225, accuracy: 0.9 },
+  { id: 3, name: 'WRENCH',  chassis: 3, hp: 115, speed: 185, accuracy: 0.8, healer: true },
 ];
 
 // zone phases: wait (s), shrink duration (s), target radius

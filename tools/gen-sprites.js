@@ -164,10 +164,10 @@ function noiseTile(img, ox, oy, base, amp, r, detail) {
   if (detail) detail(img, ox, oy, r);
 }
 const R = rng(7);
-const PLATE = hex('#4d4a4a'), DIRT = hex('#6b5a3e'), CONC = hex('#5d6067');
-for (let i = 0; i < 4; i++) noiseTile(tiles, i * T, 0, mix(PLATE, hex('#6a4a38'), i * 0.12), 0.10, R, (img, ox, oy, r) => {
+const PLATE = hex('#5a5150'), DIRT = hex('#7a6644'), CONC = hex('#646870');
+for (let i = 0; i < 4; i++) noiseTile(tiles, i * T, 0, mix(PLATE, hex('#7a5238'), i * 0.14), 0.14, R, (img, ox, oy, r) => {
   // seams and rivets
-  img.rect(ox, oy, T, 1, shade(PLATE, -0.35)); img.rect(ox, oy, 1, T, shade(PLATE, -0.35)); img.rect(ox + 1, oy + 1, T - 1, 1, shade(PLATE, 0.12));
+  img.rect(ox, oy, T, 1, shade(PLATE, -0.45)); img.rect(ox, oy, 1, T, shade(PLATE, -0.45)); img.rect(ox + 1, oy + 1, T - 1, 1, shade(PLATE, 0.18)); img.rect(ox + 1, oy + 1, 1, T - 1, shade(PLATE, 0.1)); img.rect(ox + 1, oy + T - 1, T - 1, 1, shade(PLATE, -0.2)); img.rect(ox + T - 1, oy + 1, 1, T - 1, shade(PLATE, -0.2));
   for (const [x, y] of [[4, 4], [27, 4], [4, 27], [27, 27]]) { img.set(ox + x, oy + y, shade(PLATE, 0.3)); img.set(ox + x + 1, oy + y + 1, shade(PLATE, -0.4)); }
   // rust blotches
   for (let k = 0; k < 3 + i * 2; k++) { const cx = 3 + r() * 26, cy = 3 + r() * 26, rr = 1 + r() * 3; img.circle(cx, cy + oy - oy + oy, 0, [0, 0, 0, 0]); for (let yy = -rr; yy <= rr; yy++) for (let xx = -rr; xx <= rr; xx++) if (xx * xx + yy * yy <= rr * rr && r() < 0.7) img.set(ox + cx + xx, oy + cy + yy, alpha(hex('#8a4b24'), 90 + r() * 80)); }

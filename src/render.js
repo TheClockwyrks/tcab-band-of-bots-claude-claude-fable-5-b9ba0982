@@ -55,9 +55,10 @@ export class Renderer {
   floater(x, y, text, color, size = 13) { this.floaters.push({ x, y, t: 0, text, color, size, vy: -40 - Math.random() * 20, vx: (Math.random() - 0.5) * 30 }); if (this.floaters.length > 60) this.floaters.shift(); }
   // ---------- camera ----------
   updateCamera(game, input, dt) {
-    const p = game.player;
+    let p = game.player;
+    if (!p.alive) { const a = game.allies.find(a => a.alive && !a.downed) || game.allies.find(a => a.alive); if (a) p = a; }
     const aimX = this.camX + input.mouse.x / this.zoom, aimY = this.camY + input.mouse.y / this.zoom;
-    const lx = clamp(aimX - p.x, -300, 300) * 0.18, ly = clamp(aimY - p.y, -300, 300) * 0.18;
+    const lx = p.isPlayer ? clamp(aimX - p.x, -300, 300) * 0.18 : 0, ly = p.isPlayer ? clamp(aimY - p.y, -300, 300) * 0.18 : 0;
     const tx = p.x + lx - this.vw / 2, ty = p.y + ly - this.vh / 2;
     const k = 1 - Math.pow(0.0005, dt);
     this.camX = lerp(this.camX, tx, k); this.camY = lerp(this.camY, ty, k);
