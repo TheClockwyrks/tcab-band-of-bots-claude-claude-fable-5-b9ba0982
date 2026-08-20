@@ -304,7 +304,9 @@ export class Game {
       const ang = Math.atan2(target.y - b.y, target.x - b.x);
       b.strafeT -= 0.15; if (b.strafeT <= 0) { b.strafe = -b.strafe; b.strafeT = rnd(this.r, 0.8, 2.2); }
       const medic = sq.members.find(m => m.cls.healer && m.alive && !m.downed && m !== b);
-      if (lowHp && (medic || isAlly) && !(isAlly && stance === 'attack')) { // retreat toward medic/leader away from target
+      const cover = (lowHp || (b.shield <= 0 && b.hp < b.maxHp * 0.55 && !b.bursting)) ? this.findCover(b, target) : null;
+      if (cover) { mx = cover.x; my = cover.y; }
+      else if (lowHp && (medic || isAlly) && !(isAlly && stance === 'attack')) { // retreat toward medic/leader away from target
         const anchor = medic || leader; mx = anchor.x - Math.cos(ang) * 60; my = anchor.y - Math.sin(ang) * 60;
       } else if (bd > desired + 40) { mx = b.x + Math.cos(ang) * 100 + Math.cos(ang + 1.57) * b.strafe * 30; my = b.y + Math.sin(ang) * 100 + Math.sin(ang + 1.57) * b.strafe * 30; }
       else if (bd < desired - 60) { mx = b.x - Math.cos(ang) * 80 + Math.cos(ang + 1.57) * b.strafe * 40; my = b.y - Math.sin(ang) * 80 + Math.sin(ang + 1.57) * b.strafe * 40; }
@@ -366,6 +368,15 @@ export class Game {
       b.moveX = tx; b.moveY = ty; b.wantMove = d > 40 || (b.wantMove && d > 12);
     }
   }
+  findCover(b, target) { // nearest prop within reach; stand on its far side relative to the target
+    let best = null, bd = 230;
+    for (const p of this.world.props) { const d = dist(b.x, b.y, p.x, p.y); if (d < bd && d > 10) { bd = d; best = p; } }
+    if (!best) return null;
+    const ang = Math.atan2(best.y - target.y, best.x - target.x); const rad = Math.max(best.w, best.h) / 2 + 22;
+    const x = best.x + Math.cos(ang) * rad, y = best.y + Math.sin(ang) * rad;
+    if (this.world.circleBlocked(x, y, BOT_R)) { const a2 = ang + 0.6, x2 = best.x + Math.cos(a2) * rad, y2 = best.y + Math.sin(a2) * rad; if (!this.world.circleBlocked(x2, y2, BOT_R)) return { x: x2, y: y2 }; return null; }
+    return { x, y };
+  }
   formationOffset(b, leader) {
     const idx = b.squad.members.indexOf(b); // 1..3 for followers
     const base = leader ? (Math.abs(leader.vx) + Math.abs(leader.vy) > 5 ? Math.atan2(leader.vy, leader.vx) : leader.facing) : -Math.PI / 2;
@@ -421,7 +432,7 @@ export class Game {
         let bestT = 2;
         for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) { const cell = this.hash[cy * HN + cx]; for (let k = 0; k < cell.length; k++) { const o = cell[k]; if (o.squad === b.owner.squad || !o.alive || (b.pierced && b.pierced.includes(o))) continue; const rad = o.downed ? BOT_R * 0.8 : BOT_R + 2; // segment-circle
           const dx = nx - ox, dy = ny - oy, fx = ox - o.x, fy = oy - o.y; const A = dx * dx + dy * dy || 1e-6, B = 2 * (fx * dx + fy * dy), C = fx * fx + fy * fy - rad * rad; let disc = B * B - 4 * A * C; if (disc < 0) continue; disc = Math.sqrt(disc); let t = (-B - disc) / (2 * A); if (t < 0) t = (-B + disc) / (2 * A); if (t < 0 || t > 1) { if (C < 0) t = 0; else continue; } if (t < bestT) { bestT = t; hitBot = o; } } }
-        if (hitBot) { hitX = ox + (nx - ox) * bestT; hitY = oy + (ny - oy) * bestT; this.damage(hitBot, b.w.dmg, b.owner); this.event({ t: 'hit', x: hitX, y: hitY, ang: Math.atan2(b.vy, b.vx), w: b.w, bot: hitBot }); if (b.w.pierce && b.hits < 1) { b.hits++; (b.pierced || (b.pierced = [])).push(hitBot); } else dead = true; }
+        if (hitBot) { hitX = ox + (nx - ox) * bestT; hitY = oy + (ny - oy) * bestT; this.damage(hitBot, b.w.dmg, b.owner); this.event({ t: 'hit', x: hitX, y: hitY, ang: Math.atan2(b.vy, b.vx), w: b.w, bot: hitBot, owner: b.owner }); if (b.w.pierce && b.hits < 1) { b.hits++; (b.pierced || (b.pierced = [])).push(hitBot); } else dead = true; }
       }
       if (dead) {
         if (b.w.splash) this.explode(hitX, hitY, b.w.splash, b.w.dmg, b.owner);

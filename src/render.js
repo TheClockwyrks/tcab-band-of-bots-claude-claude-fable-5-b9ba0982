@@ -98,6 +98,8 @@ export class Renderer {
     // zone overlay
     const zn = game.zone;
     g.fillStyle = 'rgba(190,30,40,0.22)'; g.beginPath(); g.rect(cx - 10, cy - 10, vw + 20, vh + 20); g.arc(zn.cx, zn.cy, Math.max(1, zn.r), 0, TAU, true); g.fill('evenodd');
+    if (dist(cx + vw / 2, cy + vh / 2, zn.cx, zn.cy) + Math.hypot(vw, vh) / 2 > zn.r) { if (!this.hatch) { const hc = document.createElement('canvas'); hc.width = 32; hc.height = 32; const hg = hc.getContext('2d'); hg.strokeStyle = 'rgba(255,90,100,0.22)'; hg.lineWidth = 5; hg.beginPath(); hg.moveTo(-8, 40); hg.lineTo(40, -8); hg.moveTo(-8, 8); hg.lineTo(8, -8); hg.moveTo(24, 40); hg.lineTo(40, 24); hg.stroke(); this.hatch = g.createPattern(hc, 'repeat'); }
+      const off = (timeNow * 24) % 32; g.save(); g.translate(off, off); g.fillStyle = this.hatch; g.beginPath(); g.rect(cx - 42 - off, cy - 42 - off, vw + 84, vh + 84); g.arc(zn.cx - off, zn.cy - off, Math.max(1, zn.r), 0, TAU, true); g.fill('evenodd'); g.restore(); }
     g.strokeStyle = `rgba(255,80,90,${0.55 + 0.25 * Math.sin(timeNow * 4)})`; g.lineWidth = 4; g.beginPath(); g.arc(zn.cx, zn.cy, Math.max(1, zn.r), 0, TAU); g.stroke();
     g.strokeStyle = 'rgba(255,140,150,0.25)'; g.lineWidth = 14; g.stroke();
     if (zn.next) { g.setLineDash([12, 10]); g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 2; g.beginPath(); g.arc(zn.next.cx, zn.next.cy, Math.max(1, zn.next.r), 0, TAU); g.stroke(); g.setLineDash([]); }
@@ -140,7 +142,7 @@ export class Renderer {
     // tags
     const isAlly = b.squad.id === 0;
     if (isAlly && !b.isPlayer) { this.drawTag(g, b, b.name, '#7af3ff', true); }
-    else if (!isAlly && (b.dmgFlash > 0 || b.hp < b.maxHp || b.shield > 0) && dist(b.x, b.y, game.player.x, game.player.y) < 420) { this.drawTag(g, b, null, '#ff7a7a', false); }
+    else if (!isAlly && (b.dmgFlash > 0 || (b.hp < b.maxHp && game.time - (b.lastHitT || -99) < 5)) && dist(b.x, b.y, game.player.x, game.player.y) < 460) { this.drawTag(g, b, null, '#ff7a7a', false); }
     if (game.focusTarget === b) { g.strokeStyle = '#ff3b3b'; g.lineWidth = 2; g.setLineDash([5, 4]); g.lineDashOffset = -t * 30; g.beginPath(); g.arc(b.x, b.y, 24, 0, TAU); g.stroke(); g.setLineDash([]); }
   }
   drawTag(g, b, name, color, full) {

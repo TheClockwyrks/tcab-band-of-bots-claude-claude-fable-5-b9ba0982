@@ -55,7 +55,7 @@ function processEvents() {
   for (const e of game.events) {
     switch (e.t) {
       case 'shot': spawnFx('muzzle', e.x, e.y, e.ang, e.w.id === 2 ? 1.6 : e.w.id >= 3 ? 1.4 : 1); audio.play(e.w.sfx, { x: e.x, y: e.y, vol: e.bot.isPlayer ? 0.7 : 0.55, throttle: e.bot.isPlayer ? 0 : 0.04 }); if (e.bot.isPlayer) game.shake = Math.max(game.shake, e.w.kick * 0.4); break;
-      case 'hit': spawnFx('hit', e.x, e.y, e.ang, 1); audio.play('hit', { x: e.x, y: e.y, vol: 0.6 }); if (e.bot.squad.id !== 0 && e.w && game.bullets) { } renderer.floater(e.x, e.y - 10, `${Math.round(e.w.dmg)}`, e.bot.squad.id === 0 ? '#ff7a7a' : '#fff', 11); break;
+      case 'hit': spawnFx('hit', e.x, e.y, e.ang, 1); audio.play('hit', { x: e.x, y: e.y, vol: 0.6 }); if (e.bot.squad.id !== 0 && e.w && game.bullets) { } if (e.owner.squad.id === 0 || e.bot.squad.id === 0) renderer.floater(e.x, e.y - 10, `${Math.round(e.w.dmg)}`, e.bot.squad.id === 0 ? '#ff7a7a' : (e.owner.isPlayer ? '#fff' : '#bfe'), 11); if (e.owner.isPlayer) hud.hitMarker = Math.max(hud.hitMarker, 0.12); break;
       case 'wallhit': spawnFx('wallhit', e.x, e.y, e.ang, 1); audio.play('wallhit', { x: e.x, y: e.y, vol: 0.35, throttle: 0.06 }); break;
       case 'shieldhit': audio.play('hit_shield', { x: e.bot.x, y: e.bot.y, vol: 0.5 }); break;
       case 'explode': spawnFx('explosion', e.x, e.y, 0, 1); audio.play('explode', { x: e.x, y: e.y, vol: 0.9 }); renderer.addDecal(2, e.x, e.y, Math.random() * TAU, 1.2); break;
