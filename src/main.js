@@ -84,6 +84,7 @@ function processEvents() {
       case 'supply': hud.notice('SUPPLY DROP INBOUND', '#ff8c1a', 3); audio.play('supply', { vol: 0.7 }); break;
       case 'supplyland': spawnFx('explosion', e.x, e.y, 0, 0.8); audio.play('explode', { x: e.x, y: e.y, vol: 0.7 }); break;
       case 'squadsleft': hud.notice(e.n === 2 ? 'FINAL SHOWDOWN — 2 SQUADS LEFT' : `${e.n} SQUADS REMAIN`, e.n <= 3 ? '#ff8c1a' : '#bff7ff', 3); audio.play('zone_warn', { vol: 0.35 }); break;
+      case 'arc': renderer.arcs.push({ x0: e.x0, y0: e.y0, x1: e.x1, y1: e.y1, t: 0.14 }); audio.play('hit_shield', { x: e.x1, y: e.y1, vol: 0.4, rate: 1.4 }); break;
       case 'land': spawnFx('wallhit', e.x, e.y, -Math.PI / 2, 2); spawnFx('smoke', e.x, e.y, 0, 2); audio.play('player_hit', { x: e.x, y: e.y, vol: 0.5, throttle: 0.05 }); if (e.bot.isPlayer) game.shake = 6; break;
       case 'landed': hud.notice('GO GO GO!', '#ffd21e', 1.5); break;
       case 'spectate': hud.notice('YOU WERE SCRAPPED — YOUR SQUAD FIGHTS ON', '#ff7a7a', 4); audio.duck(0.3, 1); break;

@@ -11,7 +11,7 @@ export class Renderer {
   constructor(canvas) {
     this.canvas = canvas; this.g = canvas.getContext('2d', { alpha: false });
     this.chunks = null; this.decals = []; this.camX = 0; this.camY = 0; this.zoom = 1; this.vw = 1280; this.vh = 720;
-    this.floaters = []; // damage numbers etc {x,y,t,text,color}
+    this.floaters = []; this.arcs = []; // damage numbers etc {x,y,t,text,color}
     this.resize();
     window.addEventListener('resize', () => this.resize());
   }
@@ -91,6 +91,8 @@ export class Renderer {
     for (const b of vis) if (b.healTarget && !b.downed) { const t = b.healTarget; g.strokeStyle = 'rgba(120,255,160,0.7)'; g.lineWidth = 2; g.setLineDash([6, 6]); g.lineDashOffset = -timeNow * 40; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(t.x, t.y); g.stroke(); g.setLineDash([]); g.fillStyle = 'rgba(120,255,160,0.5)'; g.beginPath(); g.arc(t.x, t.y, 16 + Math.sin(timeNow * 8) * 2, 0, TAU); g.stroke(); }
     // bullets
     for (const b of game.bullets) { if (b.x < cx - 30 || b.x > cx + vw + 30 || b.y < cy - 30 || b.y > cy + vh + 30) continue; const ang = Math.atan2(b.vy, b.vx); g.save(); g.translate(b.x, b.y); g.rotate(ang); const wi = b.w.id; g.globalCompositeOperation = 'lighter'; g.drawImage(IMG.fx, wi * 16, 24, 16, 8, -14, -4, 22, 8); g.globalCompositeOperation = 'source-over'; if (wi === 4) g.drawImage(IMG.fx, wi * 16, 24, 16, 8, -10, -4, 16, 8); g.restore(); }
+    // arc lightning
+    for (let i = this.arcs.length - 1; i >= 0; i--) { const a = this.arcs[i]; a.t -= dt; if (a.t <= 0) { this.arcs.splice(i, 1); continue; } g.strokeStyle = `rgba(180,255,120,${Math.min(1, a.t * 10)})`; g.lineWidth = 2.5; g.beginPath(); g.moveTo(a.x0, a.y0); const segs = 5; for (let k = 1; k < segs; k++) { const f = k / segs; const nx = -(a.y1 - a.y0), ny = a.x1 - a.x0; const L = Math.hypot(nx, ny) || 1; const off = (Math.random() - 0.5) * 16; g.lineTo(a.x0 + (a.x1 - a.x0) * f + nx / L * off, a.y0 + (a.y1 - a.y0) * f + ny / L * off); } g.lineTo(a.x1, a.y1); g.stroke(); g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 1; g.stroke(); }
     // particles
     g.restore();
     particles.draw(g, Math.round(cx), Math.round(cy), vw, vh);

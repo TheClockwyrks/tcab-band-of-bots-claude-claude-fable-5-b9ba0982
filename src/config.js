@@ -12,6 +12,7 @@ export const WEAPONS = [
   { id: 2, name: 'Scatter',  tier: 1, dmg: 9,  rate: 0.75, speed: 560, spread: 0.16, life: 0.33, pellets: 6, range: 130, sfx: 'shoot_scatter', color: '#ff8c1a', kick: 6 },
   { id: 3, name: 'Railgun',  tier: 2, dmg: 50, rate: 1.15, speed: 1500, spread: 0.0, life: 0.6, pellets: 1, range: 440, sfx: 'shoot_rail', color: '#dcc4ff', kick: 8, pierce: true },
   { id: 4, name: 'Rocket',   tier: 2, dmg: 36, rate: 1.3, speed: 420, spread: 0.01, life: 1.6, pellets: 1, range: 320, sfx: 'shoot_rocket', color: '#ff3b3b', kick: 5, splash: 64 },
+  { id: 5, name: 'Arc',      tier: 2, dmg: 15, rate: 0.5, speed: 900, spread: 0.02, life: 0.26, pellets: 1, range: 210, sfx: 'shoot_arc', color: '#7dff3a', kick: 3, chain: 3 },
 ];
 
 export const CLASSES = [

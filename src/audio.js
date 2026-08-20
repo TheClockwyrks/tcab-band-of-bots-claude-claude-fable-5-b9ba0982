@@ -1,5 +1,5 @@
 // Web Audio manager: loads committed WAV/OGG assets, positional SFX relative to the listener, music loop with ducking.
-export const SFX_NAMES = ['shoot_blaster', 'shoot_repeater', 'shoot_scatter', 'shoot_rail', 'shoot_rocket', 'hit', 'hit_shield', 'wallhit', 'explode', 'death', 'downed', 'revive_start', 'revived', 'pickup', 'pickup_weapon', 'pickup_shield', 'pickup_health', 'dash', 'ping', 'command', 'chat', 'zone_warn', 'zone_close', 'zone_tick', 'squadwipe', 'win', 'lose', 'ui_click', 'ui_hover', 'supply', 'knock', 'player_hit', 'heal', 'deploy', 'lowhp'];
+export const SFX_NAMES = ['shoot_blaster', 'shoot_repeater', 'shoot_scatter', 'shoot_rail', 'shoot_rocket', 'hit', 'hit_shield', 'wallhit', 'explode', 'death', 'downed', 'revive_start', 'revived', 'pickup', 'pickup_weapon', 'pickup_shield', 'pickup_health', 'dash', 'ping', 'command', 'chat', 'zone_warn', 'zone_close', 'zone_tick', 'squadwipe', 'win', 'lose', 'ui_click', 'ui_hover', 'supply', 'knock', 'player_hit', 'heal', 'deploy', 'lowhp', 'shoot_arc'];
 export class AudioMan {
   constructor() { this.ctx = null; this.buffers = {}; this.enabled = true; this.musicGain = null; this.sfxGain = null; this.lastPlay = {}; this.listener = { x: 0, y: 0 }; this.musicSrc = null; this.muted = false; }
   async init() {

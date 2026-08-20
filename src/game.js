@@ -90,7 +90,7 @@ export class Game {
   spawnLoot() {
     const r = this.r, w = this.world;
     const add = (x, y, kind, wpn) => { const [fx, fy] = w.freeSpot(x, y, 10, r); this.loot.push({ x: fx, y: fy, kind, wpn, taken: false, bob: r() * TAU }); };
-    const wpnPick = () => { const t = r(); return t < 0.42 ? 1 : t < 0.8 ? 2 : t < 0.9 ? 3 : 4; };
+    const wpnPick = () => { const t = r(); return t < 0.42 ? 1 : t < 0.8 ? 2 : t < 0.88 ? 3 : t < 0.95 ? 4 : 5; };
     for (const c of w.clusters) {
       const n = 2 + ((r() * 4) | 0);
       for (let i = 0; i < n; i++) { const a = r() * TAU, d = r() * (c.rad + 60); const x = clamp(c.x + Math.cos(a) * d, 60, MAP - 60), y = clamp(c.y + Math.sin(a) * d, 60, MAP - 60); const t = r(); if (t < 0.4) add(x, y, 'weapon', wpnPick()); else if (t < 0.7) add(x, y, 'shield'); else if (t < 0.92) add(x, y, 'health'); else add(x, y, 'boost'); }
@@ -181,7 +181,7 @@ export class Game {
     }
   }
   updateSupply(dt) {
-    for (const d of this.supplyDrops) { if (d.landed) continue; d.t += dt; if (d.t > 4) { d.landed = true; this.event({ t: 'supplyland', x: d.x, y: d.y }); this.loot.push({ x: d.x, y: d.y, kind: 'weapon', wpn: this.r() < 0.5 ? 3 : 4, taken: false, bob: 0, rare: true }); for (let i = 0; i < 3; i++) { const a = i * 2.1, [fx, fy] = this.world.freeSpot(d.x + Math.cos(a) * 40, d.y + Math.sin(a) * 40, 10, this.r); this.loot.push({ x: fx, y: fy, kind: i === 0 ? 'health' : 'shield', taken: false, bob: 0 }); } } }
+    for (const d of this.supplyDrops) { if (d.landed) continue; d.t += dt; if (d.t > 4) { d.landed = true; this.event({ t: 'supplyland', x: d.x, y: d.y }); this.loot.push({ x: d.x, y: d.y, kind: 'weapon', wpn: [3, 4, 5][(this.r() * 3) | 0], taken: false, bob: 0, rare: true }); for (let i = 0; i < 3; i++) { const a = i * 2.1, [fx, fy] = this.world.freeSpot(d.x + Math.cos(a) * 40, d.y + Math.sin(a) * 40, 10, this.r); this.loot.push({ x: fx, y: fy, kind: i === 0 ? 'health' : 'shield', taken: false, bob: 0 }); } } }
   }
   // ---------- player ----------
   updatePlayer(dt, inp) {
@@ -449,7 +449,8 @@ export class Game {
         let bestT = 2;
         for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) { const cell = this.hash[cy * HN + cx]; for (let k = 0; k < cell.length; k++) { const o = cell[k]; if (o.squad === b.owner.squad || !o.alive || (b.pierced && b.pierced.includes(o))) continue; const rad = o.downed ? BOT_R * 0.8 : BOT_R + 2; // segment-circle
           const dx = nx - ox, dy = ny - oy, fx = ox - o.x, fy = oy - o.y; const A = dx * dx + dy * dy || 1e-6, B = 2 * (fx * dx + fy * dy), C = fx * fx + fy * fy - rad * rad; let disc = B * B - 4 * A * C; if (disc < 0) continue; disc = Math.sqrt(disc); let t = (-B - disc) / (2 * A); if (t < 0) t = (-B + disc) / (2 * A); if (t < 0 || t > 1) { if (C < 0) t = 0; else continue; } if (t < bestT) { bestT = t; hitBot = o; } } }
-        if (hitBot) { hitX = ox + (nx - ox) * bestT; hitY = oy + (ny - oy) * bestT; { const kb = Math.min(140, b.w.dmg * 4) * (hitBot.cls.id === 1 ? 0.5 : 1); const sp = Math.hypot(b.vx, b.vy) || 1; hitBot.kx = (hitBot.kx || 0) + b.vx / sp * kb; hitBot.ky = (hitBot.ky || 0) + b.vy / sp * kb; } this.damage(hitBot, b.w.dmg, b.owner); this.event({ t: 'hit', x: hitX, y: hitY, ang: Math.atan2(b.vy, b.vx), w: b.w, bot: hitBot, owner: b.owner }); if (b.w.pierce && b.hits < 1) { b.hits++; (b.pierced || (b.pierced = [])).push(hitBot); } else dead = true; }
+        if (hitBot) { hitX = ox + (nx - ox) * bestT; hitY = oy + (ny - oy) * bestT; { const kb = Math.min(140, b.w.dmg * 4) * (hitBot.cls.id === 1 ? 0.5 : 1); const sp = Math.hypot(b.vx, b.vy) || 1; hitBot.kx = (hitBot.kx || 0) + b.vx / sp * kb; hitBot.ky = (hitBot.ky || 0) + b.vy / sp * kb; } this.damage(hitBot, b.w.dmg, b.owner); this.event({ t: 'hit', x: hitX, y: hitY, ang: Math.atan2(b.vy, b.vx), w: b.w, bot: hitBot, owner: b.owner }); if (b.w.pierce && b.hits < 1) { b.hits++; (b.pierced || (b.pierced = [])).push(hitBot); } else dead = true;
+          if (b.w.chain && (b.chain === undefined ? b.w.chain : b.chain) > 0) { const left = (b.chain === undefined ? b.w.chain : b.chain) - 1; const seen = (b.pierced || []).concat([hitBot]); let nb = null, nd = 150; this.nearby(hitX, hitY, 150, o => { if (o.squad === b.owner.squad || !o.alive || seen.includes(o)) return; const d = dist(hitX, hitY, o.x, o.y); if (d < nd && this.world.los(hitX, hitY, o.x, o.y)) { nd = d; nb = o; } }); if (nb) { const a = Math.atan2(nb.y - hitY, nb.x - hitX); this.bullets.push({ x: hitX, y: hitY, vx: Math.cos(a) * 1400, vy: Math.sin(a) * 1400, life: nd / 1400 + 0.05, owner: b.owner, w: b.w, hits: 0, chain: left, pierced: seen, arcFrom: { x: hitX, y: hitY } }); this.event({ t: 'arc', x0: hitX, y0: hitY, x1: nb.x, y1: nb.y }); } } }
       }
       if (dead) {
         if (b.w.splash) this.explode(hitX, hitY, b.w.splash, b.w.dmg, b.owner);

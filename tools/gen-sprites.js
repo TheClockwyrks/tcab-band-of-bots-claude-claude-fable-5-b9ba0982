@@ -121,7 +121,7 @@ PALETTES.forEach((P, pi) => {
 bots.save(OUT + 'bots.png');
 
 // ---------- GUNS (pointing right, 32x16 cells) ----------
-const GW = 32, GH = 16, NGUNS = 5;
+const GW = 32, GH = 16, NGUNS = 6;
 const guns = new Img(GW, GH * NGUNS);
 function gunBase(img, y, col) { // grip area (mount) at x~8
   img.rect(4, y + 6, 6, 5, GUN_D); img.rect(5, y + 7, 4, 3, GUN);
@@ -136,6 +136,8 @@ function gunBase(img, y, col) { // grip area (mount) at x~8
 { const y = GH * 3; gunBase(guns, y); guns.rect(8, y + 6, 22, 4, GUN_D); guns.rect(8, y + 6, 22, 1, GUN); for (let i = 0; i < 4; i++) { guns.rect(13 + i * 4, y + 4, 2, 8, hex('#a35bff')); guns.rect(13 + i * 4, y + 4, 2, 1, hex('#dcc4ff')); } guns.rect(30, y + 7, 2, 2, hex('#dcc4ff')); }
 // 4 rocket: fat tube
 { const y = GH * 4; gunBase(guns, y); guns.rect(8, y + 4, 20, 8, GUN); guns.rect(8, y + 4, 20, 1, GUN_L); guns.rect(8, y + 11, 20, 1, GUN_D); guns.rect(26, y + 3, 4, 10, STEEL_D); guns.rect(27, y + 5, 3, 6, DARK); guns.rect(28, y + 6, 2, 4, hex('#ff3b3b')); guns.rect(10, y + 6, 8, 2, hex('#ff3b3b')); guns.rect(10, y + 6, 8, 1, hex('#ffb1b1')); }
+// 5 arc thrower: twin prongs with green coil
+{ const y = GH * 5; gunBase(guns, y); guns.rect(8, y + 6, 12, 5, GUN); guns.rect(8, y + 6, 12, 1, GUN_L); guns.rect(8, y + 10, 12, 1, GUN_D); guns.rect(19, y + 4, 10, 2, STEEL_D); guns.rect(19, y + 10, 10, 2, STEEL_D); guns.rect(28, y + 4, 2, 3, hex('#7dff3a')); guns.rect(28, y + 9, 2, 3, hex('#7dff3a')); guns.rect(12, y + 5, 5, 7, hex('#3f9e14')); guns.rect(13, y + 6, 3, 5, hex('#7dff3a')); guns.rect(14, y + 7, 1, 3, hex('#d2ffb8')); }
 guns.save(OUT + 'guns.png');
 
 // ---------- ITEMS (24x24 cells) ----------
@@ -283,7 +285,7 @@ por.save(OUT + 'portraits.png');
 const fx = new Img(256, 96);
 for (let f = 0; f < 3; f++) { const ox = f * 24, s = [1, 0.8, 0.5][f]; const im = new Img(24, 24); im.poly([[4, 12], [4 + 18 * s, 12 - 6 * s], [4 + 20 * s, 12], [4 + 18 * s, 12 + 6 * s]], alpha(hex('#ffd21e'), 230)); im.poly([[4, 12], [4 + 12 * s, 12 - 3 * s], [4 + 14 * s, 12], [4 + 12 * s, 12 + 3 * s]], hex('#fff0a8')); im.circle(5, 12, 3 * s + 1, hex('#ffffff')); fx.blit(im, ox, 0); }
 // bullets: row at y=24, each 16x8, pointing right
-const BCOL = ['#2ee6ff', '#ffd21e', '#ff8c1a', '#dcc4ff', '#ff3b3b'];
+const BCOL = ['#2ee6ff', '#ffd21e', '#ff8c1a', '#dcc4ff', '#ff3b3b', '#7dff3a'];
 BCOL.forEach((c, i) => { const C = hex(c), ox = i * 16; fx.rect(ox + 2, 27, 12, 2, alpha(C, 120)); fx.rect(ox + 6, 26, 9, 4, alpha(C, 200)); fx.rect(ox + 9, 27, 6, 2, hex('#ffffff')); if (i === 4) { fx.rect(ox + 4, 25, 10, 6, GUN_D); fx.rect(ox + 5, 26, 8, 4, GUN_L); fx.rect(ox + 12, 26, 3, 4, C); fx.rect(ox + 1, 27, 4, 2, hex('#ffd21e')); } });
 // explosion ring frames y=40, 48x48 x4
 for (let f = 0; f < 4; f++) { const ox = 80 + f * 48, cy = 40 + 24, cx = ox + 24; const r = 6 + f * 5; fx.ring(cx, cy, r, alpha(hex('#ffd21e'), 220 - f * 40)); fx.ring(cx, cy, r - 1, alpha(hex('#ff8c1a'), 200 - f * 40)); if (f < 2) fx.circle(cx, cy, r - 3, alpha(hex('#fff0a8'), 200 - f * 80)); }
