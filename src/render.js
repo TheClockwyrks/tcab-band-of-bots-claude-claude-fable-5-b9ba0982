@@ -114,6 +114,14 @@ export class Renderer {
   drawBot(g, b, game, t) {
     const ch = b.chassis, pal = b.pal; const frame = b.downed ? 0 : ((b.anim | 0) % 4);
     const sy = (pal * 4 + ch) * BOT_CELL, sx = frame * BOT_CELL;
+    if (game.dropT > 0 && !b.landed) { // falling pod
+      const f = clamp((game.dropT - b.dropDelay - 0.4) / 1.8, 0, 1); const hgt = f * f * 700 + 10;
+      g.save(); g.translate(b.x, b.y); g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.ellipse(0, 4, 15 * (1 - f * 0.6), 8 * (1 - f * 0.6), 0, 0, TAU); g.fill();
+      g.translate(0, -hgt); const sc = 1 + f * 0.6; g.scale(sc, sc); g.rotate(b.facing + Math.PI / 2); g.drawImage(IMG.bots, sx, sy, BOT_CELL, BOT_CELL, -20, -20, BOT_CELL, BOT_CELL); g.rotate(-(b.facing + Math.PI / 2));
+      g.strokeStyle = b.squad.id === 0 ? 'rgba(122,243,255,0.9)' : 'rgba(255,160,120,0.8)'; g.lineWidth = 2; g.beginPath(); g.arc(0, -40, 26, Math.PI, TAU); g.moveTo(-26, -40); g.lineTo(-10, -12); g.moveTo(26, -40); g.lineTo(10, -12); g.stroke();
+      g.fillStyle = b.squad.id === 0 ? 'rgba(122,243,255,0.25)' : 'rgba(255,160,120,0.2)'; g.beginPath(); g.arc(0, -40, 26, Math.PI, TAU); g.fill();
+      g.restore(); return;
+    }
     g.save(); g.translate(b.x, b.y);
     // shadow
     g.fillStyle = 'rgba(0,0,0,0.38)'; g.beginPath(); g.ellipse(0, 4, 15, 8, 0, 0, TAU); g.fill();

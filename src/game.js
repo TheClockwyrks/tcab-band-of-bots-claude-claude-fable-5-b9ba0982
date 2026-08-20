@@ -40,6 +40,8 @@ export class Game {
     this.spawnLoot();
     this.squadsAlive = SQUADS;
     this.applyProtocol();
+    this.dropT = 2.2; // squads are still falling in their pods for the first seconds
+    for (const b of this.bots) b.dropDelay = b.squad.id === 0 ? 0 : this.r() * 0.8;
   }
   // ---------- setup ----------
   setupZone() {
@@ -137,6 +139,13 @@ export class Game {
   // ---------- main update ----------
   update(dt, input) {
     if (this.over) { this.time += dt; this.updateBullets(dt); this.updateZone(dt); return; }
+    if (this.dropT > 0) { // landing sequence: nobody acts until their pod hits the ground
+      this.dropT -= dt; this.time += dt;
+      for (const b of this.bots) { if (!b.landed && this.dropT <= b.dropDelay + 0.4) { b.landed = true; this.event({ t: 'land', x: b.x, y: b.y, bot: b }); } }
+      if (this.dropT <= 0) { for (const b of this.bots) b.landed = true; this.event({ t: 'landed' }); }
+      this.player.aim = Math.atan2(input.aimY - this.player.y, input.aimX - this.player.x);
+      return;
+    }
     this.time += dt;
     this.rebuildHash();
     this.updateZone(dt);

@@ -68,7 +68,7 @@ function processEvents() {
       case 'death': spawnFx('explosion', e.x, e.y, 0, 1.3); spawnFx('debris', e.x, e.y, 0, 1); audio.play('death', { x: e.x, y: e.y, vol: 0.9 }); renderer.addDecal(0, e.x, e.y, Math.random() * TAU, 1); renderer.addDecal(1, e.x, e.y, 0, 1.3); if (dist(e.x, e.y, p.x, p.y) < 600) game.shake = Math.max(game.shake, 6); break;
       case 'downed': spawnFx('sparks', e.x, e.y, 0, 1); audio.play('downed', { x: e.x, y: e.y, vol: 0.8 }); renderer.addDecal(3, e.x, e.y, Math.random() * TAU, 1); break;
       case 'knock': hud.hitMarker = 0.3; audio.play('knock', { vol: 0.8 }); break;
-      case 'kill': hud.notice(`SCRAPPED  +1`, '#ffd21e', 1.5); break;
+      case 'kill': { const now = game.time; game.streak = (game.lastKillT && now - game.lastKillT < 5) ? (game.streak || 1) + 1 : 1; game.lastKillT = now; const names = ['', 'SCRAPPED  +1', 'DOUBLE SCRAP!', 'TRIPLE SCRAP!', 'SCRAP STORM!']; hud.notice(names[Math.min(4, game.streak)], game.streak > 1 ? '#ff8c1a' : '#ffd21e', 1.6); break; }
       case 'squadwipe': if (e.by) { hud.notice('SQUAD ELIMINATED', '#ff8c1a', 2.5); audio.play('squadwipe', { vol: 0.8 }); } break;
       case 'pickup': { const k = e.kind; audio.play(k === 'weapon' ? 'pickup_weapon' : k === 'shield' ? 'pickup_shield' : k === 'health' ? 'pickup_health' : 'pickup', { x: e.x, y: e.y, vol: e.bot.isPlayer ? 0.8 : 0.4 }); spawnFx('pickup', e.x, e.y, 0, 1); if (e.bot.isPlayer) { if (k === 'weapon') hud.notice(WEAPONS[e.wpn].name.toUpperCase(), WEAPONS[e.wpn].color, 1.5); renderer.floater(e.x, e.y - 20, k === 'shield' ? '+50 SHIELD' : k === 'health' ? '+50 HP' : k === 'boost' ? 'SPEED UP' : WEAPONS[e.wpn].name, k === 'shield' ? '#2ee6ff' : k === 'health' ? '#7dff3a' : '#ffd21e', 13); } break; }
       case 'dash': spawnFx('dash', e.x, e.y, Math.atan2(e.bot.vy, e.bot.vx) + Math.PI, 1); audio.play('dash', { vol: 0.6 }); break;
@@ -84,6 +84,8 @@ function processEvents() {
       case 'supply': hud.notice('SUPPLY DROP INBOUND', '#ff8c1a', 3); audio.play('supply', { vol: 0.7 }); break;
       case 'supplyland': spawnFx('explosion', e.x, e.y, 0, 0.8); audio.play('explode', { x: e.x, y: e.y, vol: 0.7 }); break;
       case 'squadsleft': hud.notice(e.n === 2 ? 'FINAL SHOWDOWN — 2 SQUADS LEFT' : `${e.n} SQUADS REMAIN`, e.n <= 3 ? '#ff8c1a' : '#bff7ff', 3); audio.play('zone_warn', { vol: 0.35 }); break;
+      case 'land': spawnFx('wallhit', e.x, e.y, -Math.PI / 2, 2); spawnFx('smoke', e.x, e.y, 0, 2); audio.play('player_hit', { x: e.x, y: e.y, vol: 0.5, throttle: 0.05 }); if (e.bot.isPlayer) game.shake = 6; break;
+      case 'landed': hud.notice('GO GO GO!', '#ffd21e', 1.5); break;
       case 'spectate': hud.notice('YOU WERE SCRAPPED — YOUR SQUAD FIGHTS ON', '#ff7a7a', 4); audio.duck(0.3, 1); break;
       case 'gameover': endGame(e.won); break;
     }
