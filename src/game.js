@@ -22,6 +22,7 @@ const ALLY_LINES = {
   zone: ['Zone\'s closing, let\'s move!', 'Crusher field incoming, move!', 'We need to get inside the ring!'],
   heal: ['Repairing you.', 'Hold still, fixing that.'],
   supply: ['Supply drop marked on the map!', 'Airdrop incoming, worth a look.'],
+  idle: ['Quiet out here. Too quiet.', 'Anyone else hear that humming?', 'I miss the factory floor.', 'Sensors clear for now.', 'Sticking with you, Captain.', 'This yard smells like burnt coolant.', 'Bet Tin Titans are already scrapped.', 'Keep moving, the ring never waits.'],
 };
 
 export class Game {
@@ -158,6 +159,8 @@ export class Game {
     this.updateRevives(dt);
     this.updateSupply(dt);
     this.shake = Math.max(0, this.shake - dt * 30);
+    // idle banter when nothing has happened for a while
+    this.idleT = (this.idleT || 0) + dt; if (this.time - this.squads[0].knownT < 8) this.idleT = 0; if (this.idleT > 22 + this.r() * 15) { this.idleT = 0; const alive = this.allies.filter(a => a.alive && !a.downed); if (alive.length) this.say(pick(this.r, alive), 'idle'); }
     this.checkEnd();
   }
   // ---------- zone ----------

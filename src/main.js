@@ -45,15 +45,14 @@ async function boot() {
   state = 'title'; stateT = 0;
 }
 function startGame(dx, dy) {
-  seed = (Math.random() * 1e9) | 0;
   game = new Game(seed, dx, dy, protocol, difficulty); renderer.buildWorld(game.world); renderer.decals = []; renderer.floaters = []; particles.n = 0;
   renderer.camX = dx - renderer.vw / 2; renderer.camY = dy - renderer.vh / 2; hud.notices = []; hud.mapOpen = false;
   state = 'play'; stateT = 0; audio.playMusic(Math.random() < 0.5 ? 'music_battle' : 'music_battle2', 2); audio.play('deploy'); audio.loop('amb_wind', 0.0); audio.loop('hover_loop', 0.0);
   hud.notice('DEPLOYED — LAST BOLT STANDING WINS', '#7af3ff', 4); game.tutorial = [[6, 'Your squad follows you. Grab loot: weapons, shields, repair kits.'], [14, 'Press 1–4 to give orders. Q or right-click to ping.'], [24, 'Allies revive you when you fall — and you can revive them with E.'], [36, 'Stay inside the ring. It will shrink until only one squad is left.']];
   matches++; localStorage.setItem('lbs_matches', matches);
 }
-function toDrop() { // pick a drop location on the map
-  seed = (Math.random() * 1e9) | 0; game = new Game(seed, MAP / 2, MAP / 2); renderer.buildWorld(game.world); state = 'drop'; stateT = 0; audio.play('ui_click');
+function toDrop(keepSeed = false) { // pick a drop location on the map
+  if (!keepSeed) seed = (Math.random() * 1e9) | 0; game = new Game(seed, MAP / 2, MAP / 2); renderer.buildWorld(game.world); state = 'drop'; stateT = 0; audio.play('ui_click');
 }
 
 // ---------- event processing (sim -> fx/audio) ----------
@@ -184,8 +183,10 @@ function drawEnd(dt, t) {
   const names = ['BULWARK', 'DART', 'WRENCH'];
   for (let i = 0; i < 3; i++) { const x = cx - 160 + i * 160, y = y0 + 150; g.drawImage(IMG.portraits, (i + 1) * PORTRAIT, 0, PORTRAIT, PORTRAIT, x - 28, y - 28, 56, 56); if (!s.squad[i]) { g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(x - 28, y - 28, 56, 56); txt(g, '✕', x, y + 12, 30, '#ff5a5a'); } txt(g, names[i], x, y + 46, 11, s.squad[i] ? '#7af3ff' : '#889'); txt(g, s.squad[i] ? 'made it' : 'scrapped', x, y + 60, 10, s.squad[i] ? '#7dff3a' : '#889', 'center', false, true); }
   hoverBtn = null;
-  if (button(g, 'again', 'DROP AGAIN  ▶', cx - 230, h * 0.7, 220, 52, ui)) { audio.play('ui_click'); audio.playMusic('music_title', 1); toDrop(); }
-  if (button(g, 'title', 'TITLE', cx + 10, h * 0.7, 220, 52, ui, '#9ab')) { audio.play('ui_click'); audio.playMusic('music_title', 1); state = 'title'; stateT = 0; titleWorldGame = game; audio.setLoopGain('amb_wind', 0, 0.5); }
+  if (button(g, 'again', 'DROP AGAIN  ▶', cx - 350, h * 0.7, 220, 52, ui)) { audio.play('ui_click'); audio.playMusic('music_title', 1); toDrop(); }
+  if (button(g, 'same', 'SAME MAP  ↻', cx - 110, h * 0.7, 220, 52, ui, '#ffd21e')) { audio.play('ui_click'); audio.playMusic('music_title', 1); toDrop(true); }
+  txt(g, `map seed ${seed}`, cx, h * 0.7 + 72, 10, '#667', 'center', false, false);
+  if (button(g, 'title', 'TITLE', cx + 130, h * 0.7, 220, 52, ui, '#9ab')) { audio.play('ui_click'); audio.playMusic('music_title', 1); state = 'title'; stateT = 0; titleWorldGame = game; audio.setLoopGain('amb_wind', 0, 0.5); }
   if (hoverBtn !== lastHover && hoverBtn) audio.play('ui_hover', { vol: 0.3 }); lastHover = hoverBtn;
 }
 function drawPause() {
