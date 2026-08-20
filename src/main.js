@@ -187,6 +187,7 @@ function drawEnd(dt, t) {
 function drawPause() {
   const g = renderer.g; const W = canvas.width, H = canvas.height; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(6,8,14,0.6)'; g.fillRect(0, 0, W, H);
   const ui = clamp(H / 900, 0.6, 1.5); g.setTransform(ui, 0, 0, ui, 0, 0); const w = W / ui, h = H / ui;
+  g.fillStyle = 'rgba(6,8,14,0.85)'; g.fillRect(w / 2 - 330, h * 0.35 - 70, 660, h * 0.45 + 90); g.strokeStyle = 'rgba(120,200,255,0.35)'; g.lineWidth = 1; g.strokeRect(w / 2 - 330, h * 0.35 - 70, 660, h * 0.45 + 90);
   txt(g, 'PAUSED', w / 2, h * 0.35, 48, '#fff'); txt(g, 'ESC to resume', w / 2, h * 0.35 + 34, 14, '#9ab');
   const lines = ['WASD / arrows — move', 'Mouse — aim, LMB — fire, SPACE — dash', 'E (hold) — revive a downed teammate', '1 FOLLOW · 2 HOLD · 3 PUSH · 4 REGROUP', 'Q / right-click — ping: enemy = focus fire, item = fetch, ground = move', 'TAB — tactical map (click to send the squad)', 'N — mute'];
   lines.forEach((l, i) => txt(g, l, w / 2, h * 0.35 + 80 + i * 24, 14, '#dfe8f0', 'center', false, true));
