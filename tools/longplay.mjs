@@ -11,6 +11,8 @@ const errors = []; page.on('pageerror', e => errors.push('PAGEERROR ' + e.messag
 const secs = +(process.argv[2] || 240); const god = process.argv.includes('god');
 await page.goto('http://localhost:8124/index.html');
 await page.waitForFunction(() => window.__lbs && window.__lbs.state === 'title', null, { timeout: 30000 });
+const diffArg = process.argv.find(a => a.startsWith('diff=')); if (diffArg) await page.evaluate((d) => localStorage.setItem('lbs_diff', d), diffArg.slice(5));
+await page.reload(); await page.waitForFunction(() => window.__lbs && window.__lbs.state === 'title', null, { timeout: 30000 });
 await page.evaluate(() => window.__lbs.toDrop()); await page.waitForTimeout(300);
 await page.evaluate(() => window.__lbs.startGame(2240, 2240));
 await page.evaluate(() => { window.__fps = []; let last = performance.now(); const loop = () => { const n = performance.now(); window.__fps.push(n - last); last = n; requestAnimationFrame(loop); }; requestAnimationFrame(loop); });
