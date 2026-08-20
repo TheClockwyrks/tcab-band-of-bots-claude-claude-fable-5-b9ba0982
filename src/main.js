@@ -188,13 +188,14 @@ function frame(now) {
   else if (state === 'drop') drawDrop(dt, t);
   else if (state === 'play') {
     const inp = playInput(dt);
-    if (state === 'play') {
+    if (state !== 'play') { renderer.drawWorld(game, particles, input, 0, t); hud.draw(game, input, 0, t); }
+    else {
       // fixed-step sim for stability
       const STEP = 1 / 60; game.accum = (game.accum || 0) + dt; let n = 0; while (game.accum >= STEP && n < 4) { game.update(STEP, inp); game.accum -= STEP; n++; inp.dash = false; }
       processEvents(); ambientFx(dt); particles.update(dt);
       if (game.tutorial && game.tutorial.length && game.time > game.tutorial[0][0]) { hud.notice(game.tutorial.shift()[1], '#e8f4ff', 4.5); }
       renderer.updateCamera(game, input, dt); renderer.drawWorld(game, particles, input, dt, t); hud.draw(game, input, dt, t);
-    } else drawPause();
+    }
   }
   else if (state === 'pause') { renderer.drawWorld(game, particles, input, 0, t); hud.draw(game, input, 0, t); drawPause(); }
   else if (state === 'end') { game.update(dt, { mx: 0, my: 0, aimX: game.player.x, aimY: game.player.y }); processEvents(); particles.update(dt); drawEnd(dt, t); }
@@ -204,4 +205,4 @@ function frame(now) {
 boot().catch(e => { console.error(e); document.body.insertAdjacentHTML('beforeend', `<pre style="color:#f55;position:fixed;top:0;left:0">${e.stack}</pre>`); });
 requestAnimationFrame(frame);
 // expose for automated testing
-window.__lbs = { get game() { return game; }, get state() { return state; }, startGame, toDrop, renderer, input, audio };
+window.__lbs = { get game() { return game; }, get state() { return state; }, startGame, toDrop, renderer, input, audio, hud };
