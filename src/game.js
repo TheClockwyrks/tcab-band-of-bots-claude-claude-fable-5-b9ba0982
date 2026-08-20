@@ -28,7 +28,7 @@ const ALLY_LINES = {
 export class Game {
   constructor(seed, dropX, dropY, protocol = 'aegis', difficulty = 'veteran') {
     this.seed = seed; this.protocol = protocol; this.difficulty = difficulty;
-    this.diffErr = difficulty === 'rookie' ? 1.35 : difficulty === 'elite' ? 0.82 : 1; this.diffCd = difficulty === 'rookie' ? 1.85 : difficulty === 'elite' ? 1.35 : 1.55;
+    this.diffErr = difficulty === 'rookie' ? 1.6 : difficulty === 'elite' ? 0.82 : 1; this.diffCd = difficulty === 'rookie' ? 2.1 : difficulty === 'elite' ? 1.35 : 1.55;
     this.r = mulberry(seed ^ 0x9e3779b9);
     this.world = new World(seed);
     this.time = 0;
