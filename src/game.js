@@ -234,7 +234,7 @@ export class Game {
     // continuous: aim + fire
     if (b.target && (!b.target.alive || (b.target.downed && !b.target.isPlayer && this.r() < 0.02))) b.target = null;
     let sp = b.speed * b.speedMul;
-    if (b.squad.id === 0 && this.player.alive && !b.target && dist(b.x, b.y, this.player.x, this.player.y) > 260) sp *= 1.18;
+    if (b.squad.id === 0 && this.player.alive && !b.downed && this.stance !== 'hold') { const dp = dist(b.x, b.y, this.player.x, this.player.y); if (dp > 240) sp *= dp > 500 ? 1.5 : 1.35; }
     if (b.wantMove) {
       let dx = b.moveX - b.x, dy = b.moveY - b.y; const d = Math.hypot(dx, dy);
       if (d > 4) {
@@ -309,7 +309,7 @@ export class Game {
       if (!sq.zoneTarget || dist(sq.zoneTarget.x, sq.zoneTarget.y, z.next.cx, z.next.cy) > z.next.r * 0.8) { const a = this.r() * TAU, d = this.r() * z.next.r * 0.6; sq.zoneTarget = { x: clamp(z.next.cx + Math.cos(a) * d, 60, MAP - 60), y: clamp(z.next.cy + Math.sin(a) * d, 60, MAP - 60) }; }
       const outsideNow = !this.inZone(b.x, b.y, 50);
       const outsideNext = dist(b.x, b.y, z.next.cx, z.next.cy) > z.next.r - 60;
-      if (isAlly && this.stance !== 'hold') { if (outsideNow || (z.state === 'shrink' && outsideNext && dist(b.x, b.y, this.player.x, this.player.y) > 260)) { zoneUrgent = true; zx = z.next.cx + (this.player.x - z.next.cx) * 0.5; zy = z.next.cy + (this.player.y - z.next.cy) * 0.5; const dz = dist(zx, zy, z.next.cx, z.next.cy); if (dz > z.next.r * 0.8) { zx = z.next.cx + (zx - z.next.cx) / dz * z.next.r * 0.8; zy = z.next.cy + (zy - z.next.cy) / dz * z.next.r * 0.8; } } }
+      if (isAlly && this.stance !== 'hold') { const dp = dist(b.x, b.y, this.player.x, this.player.y); if ((outsideNow && (this.inZone(this.player.x, this.player.y) || dp > 200)) || (z.state === 'shrink' && outsideNext && dp > 260)) { zoneUrgent = true; zx = z.next.cx + (this.player.x - z.next.cx) * 0.5; zy = z.next.cy + (this.player.y - z.next.cy) * 0.5; const dz = dist(zx, zy, z.next.cx, z.next.cy); if (dz > z.next.r * 0.8) { zx = z.next.cx + (zx - z.next.cx) / dz * z.next.r * 0.8; zy = z.next.cy + (zy - z.next.cy) / dz * z.next.r * 0.8; } } }
       else if (outsideNow || (soon && outsideNext)) { zoneUrgent = true; zx = sq.zoneTarget.x; zy = sq.zoneTarget.y; }
     }
     // --- ally stance logic ---
@@ -319,7 +319,8 @@ export class Game {
     const lowHp = b.hp < b.maxHp * 0.3 && b.shield <= 0;
     if (isAlly && lowHp && !b.lowHpSaid) { b.lowHpSaid = true; this.say(b, 'lowhp'); } if (b.hp > b.maxHp * 0.6) b.lowHpSaid = false;
     // --- combat movement ---
-    if (target && !(zoneUrgent && bd > 220 && !isAlly) && !(isAlly && stance === 'regroup' && bd > 220)) {
+    const farBehind = isAlly && (stance === 'follow' || stance === 'regroup') && dist(b.x, b.y, this.player.x, this.player.y) > 380 && bd > 160;
+    if (target && !farBehind && !(zoneUrgent && bd > 220 && !isAlly) && !(isAlly && stance === 'regroup' && bd > 220)) {
       const desired = isAlly && stance === 'attack' ? w.range * 0.7 : w.range * 0.85;
       let mx, my;
       const ang = Math.atan2(target.y - b.y, target.x - b.x);
