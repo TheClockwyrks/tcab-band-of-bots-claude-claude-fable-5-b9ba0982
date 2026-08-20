@@ -323,7 +323,7 @@ export class Game {
       const medic = sq.members.find(m => m.cls.healer && m.alive && !m.downed && m !== b);
       const cover = (lowHp || (b.shield <= 0 && b.hp < b.maxHp * 0.55 && !b.bursting)) ? this.findCover(b, target) : null;
       b.intent = 'ENGAGING';
-      if (cover) { mx = cover.x; my = cover.y; b.intent = 'TAKING COVER'; }
+      if (cover) { mx = cover.x; my = cover.y; b.intent = 'IN COVER'; }
       else if (lowHp && (medic || isAlly) && !(isAlly && stance === 'attack')) { // retreat toward medic/leader away from target
         const anchor = medic || leader; mx = anchor.x - Math.cos(ang) * 60; my = anchor.y - Math.sin(ang) * 60; b.intent = 'RETREATING';
       } else if (bd > desired + 40) { mx = b.x + Math.cos(ang) * 100 + Math.cos(ang + 1.57) * b.strafe * 30; my = b.y + Math.sin(ang) * 100 + Math.sin(ang + 1.57) * b.strafe * 30; }
@@ -336,7 +336,7 @@ export class Game {
     }
     // --- zone move ---
     if (zoneUrgent) {
-      b.intent = 'MOVING TO RING';
+      b.intent = 'TO RING';
       if (isAlly) { // allies stick near player if player is heading in; otherwise move to zone but near player's direction
         if (stance === 'hold') { b.moveX = zx; b.moveY = zy; b.holdX = zx; b.holdY = zy; }
         else { b.moveX = zx; b.moveY = zy; }
