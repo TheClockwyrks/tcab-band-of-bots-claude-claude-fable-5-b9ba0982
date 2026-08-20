@@ -46,7 +46,7 @@ function startGame(dx, dy) {
   seed = (Math.random() * 1e9) | 0;
   game = new Game(seed, dx, dy, protocol); renderer.buildWorld(game.world); renderer.decals = []; renderer.floaters = []; particles.n = 0;
   renderer.camX = dx - renderer.vw / 2; renderer.camY = dy - renderer.vh / 2; hud.notices = []; hud.mapOpen = false;
-  state = 'play'; stateT = 0; audio.playMusic('music_battle', 2); audio.play('deploy'); audio.loop('amb_wind', 0.0); audio.loop('hover_loop', 0.0);
+  state = 'play'; stateT = 0; audio.playMusic(Math.random() < 0.5 ? 'music_battle' : 'music_battle2', 2); audio.play('deploy'); audio.loop('amb_wind', 0.0); audio.loop('hover_loop', 0.0);
   hud.notice('DEPLOYED — LAST BOLT STANDING WINS', '#7af3ff', 4); game.tutorial = [[6, 'Your squad follows you. Grab loot: weapons, shields, repair kits.'], [14, 'Press 1–4 to give orders. Q or right-click to ping.'], [24, 'Allies revive you when you fall — and you can revive them with E.'], [36, 'Stay inside the ring. It will shrink until only one squad is left.']];
   matches++; localStorage.setItem('lbs_matches', matches);
 }

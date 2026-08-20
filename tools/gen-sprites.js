@@ -236,6 +236,25 @@ for (let v = 0; v < 2; v++) {
 { const im = new Img(48, 48); im.circle(24, 26, 20, alpha(DARK, 120)); im.rect(8, 8, 32, 32, GUN_D); im.rect(10, 10, 28, 28, GUN); im.rect(10, 10, 28, 3, GUN_L); im.rect(14, 14, 20, 20, STEEL_D); im.rect(16, 16, 16, 16, DARK); im.circle(24, 24, 5, hex('#ff3b3b')); im.circle(24, 24, 3, hex('#ffb1b1')); for (let i = 0; i < 4; i++) im.rect(12 + i * 7, 38, 3, 2, hex('#ffd21e')); im.outline(alpha(hex('#0b0d12'), 220)); place(im, 'pylon'); }
 // pipe horizontal 64x16
 { const im = new Img(64, 16); im.rect(0, 3, 64, 10, GUN_D); im.rect(0, 4, 64, 8, STEEL); im.rect(0, 4, 64, 2, STEEL_L); im.rect(0, 10, 64, 2, STEEL_D); for (const x of [4, 30, 56]) { im.rect(x, 2, 4, 12, GUN_D); im.rect(x + 1, 3, 2, 10, GUN_L); } place(im, 'pipe'); }
+// rusted truck 84x40 (top-down)
+{ const im = new Img(84, 40), r = rng(21); im.ellipse(42, 22, 40, 16, alpha(DARK, 120));
+  // wheels
+  for (const x of [14, 30, 66]) { im.rect(x - 5, 2, 10, 6, DARK); im.rect(x - 5, 32, 10, 6, DARK); im.rect(x - 4, 3, 8, 4, STEEL_D); im.rect(x - 4, 33, 8, 4, STEEL_D); }
+  // cab
+  const C = hex('#2a6a9a'); im.rect(2, 6, 24, 28, shade(C, -0.4)); im.rect(3, 7, 22, 26, C); im.rect(4, 8, 20, 3, shade(C, 0.3)); im.rect(6, 12, 16, 8, DARK); im.rect(7, 13, 14, 6, hex('#8ab8d8')); im.rect(3, 30, 22, 3, shade(C, -0.25));
+  // bed
+  im.rect(27, 5, 55, 30, GUN_D); im.rect(28, 6, 53, 28, hex('#8a4b24')); im.rect(28, 6, 53, 3, hex('#a35b2a')); im.rect(28, 31, 53, 3, hex('#4f3b12'));
+  for (let x = 34; x < 80; x += 8) im.rect(x, 9, 1, 22, shade(hex('#8a4b24'), -0.3));
+  for (let k = 0; k < 40; k++) im.set(28 + r() * 53, 6 + r() * 28, alpha(hex('#4f3b12'), 140));
+  im.circle(50, 20, 6, STEEL_D); im.circle(50, 20, 4, GUN); im.circle(66, 14, 4, hex('#3a7a3a'));
+  im.outline(alpha(hex('#0b0d12'), 220)); place(im, 'truck'); }
+// fuel tank 56x56 (round, top-down)
+{ const im = new Img(56, 56), r = rng(22); im.ellipse(28, 30, 26, 22, alpha(DARK, 120));
+  im.circle(28, 28, 24, GUN_D); im.circle(28, 28, 22, hex('#9a9a8a')); im.circle(26, 26, 18, hex('#b0b0a0')); im.circle(22, 22, 9, hex('#c8c8b8'));
+  im.ring(28, 28, 22, shade(hex('#9a9a8a'), -0.3)); im.ring(28, 28, 14, shade(hex('#9a9a8a'), -0.2)); im.rect(27, 4, 2, 48, shade(hex('#9a9a8a'), -0.25)); im.rect(4, 27, 48, 2, shade(hex('#9a9a8a'), -0.25));
+  im.circle(28, 28, 4, DARK); im.circle(28, 28, 3, hex('#ffd21e')); im.rect(10, 34, 12, 6, hex('#b03a2a')); im.rect(11, 35, 10, 4, hex('#ff5a4a'));
+  for (let k = 0; k < 40; k++) im.set(8 + r() * 40, 8 + r() * 40, alpha(hex('#8a4b24'), 120));
+  im.outline(alpha(hex('#0b0d12'), 220)); place(im, 'tank'); }
 sheet.save(OUT + 'props.png');
 require('fs').writeFileSync(OUT + 'props.json', JSON.stringify(props));
 

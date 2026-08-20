@@ -13,6 +13,8 @@ const PROP_DEFS = [
   { name: 'hull', w: 64, h: 36, weight: 2 },
   { name: 'pylon', w: 30, h: 30, weight: 2 },
   { name: 'pipe', w: 64, h: 12, weight: 3 },
+  { name: 'truck', w: 80, h: 34, weight: 2 },
+  { name: 'tank', w: 46, h: 46, weight: 2 },
 ];
 
 export class World {
